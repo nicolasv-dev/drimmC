@@ -1,0 +1,32 @@
+# Build products (./configure && make)
+*.o
+*.lo
+*.la
+*.a
+.deps/
+.libs/
+Makefile
+!Makefile.am
+!Makefile.in
+config.h
+config.log
+config.status
+libtool
+stamp-h1
+autom4te.cache/
+src/DRIMM
+src/PVALUEdmm
+src/PROBAword
+src/PROBAlength
+drimm-*.tar.gz
+# Backup files (editors, autotools)
+*~
+# Output files of the programs
+*.out
+# LaTeX
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.toc
+*.synctex.gz
