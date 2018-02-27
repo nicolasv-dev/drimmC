@@ -1,3 +1,22 @@
+/* Word.cc
+ *
+ * Copyright (C) 2008 Laboratoire Statistique & Genome
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or (at
+ * your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ */
+
 #include "Word.h" 
 
 Word::Word(const char * word, char* fa)
@@ -21,9 +40,8 @@ Word::~Word()
 
 //===========================================
 
-double Word::proba(unsigned long t, Drifting_Markov & DMM)
+double Word::proba(long t, Drifting_Markov & DMM)
 {
-  int n=_length;
   int order= DMM.order();
   int alphabet_size=DMM.alphabet_size();
   if (alphabet_size!=_alphabet->tell_alphabet_size())
@@ -55,7 +73,7 @@ double Word::proba(unsigned long t, Drifting_Markov & DMM)
 	{
 	  for(j=0;j<nbc;j++)
 	    {
-	      Pi_t(j+nbc*i)=DMM.Pi(t,i,j);	      
+	      Pi_t(j+nbc*i)=DMM.Pi(t,i,j);
 	    }
 	}
       Pi_t.compute_stat_law(true);
@@ -98,21 +116,27 @@ double Word::proba(unsigned long t, Drifting_Markov & DMM)
   p=p1*p2;
   delete[] B;
   delete[] D; 
- 
+
   return p;
 
 }
 
+
+
 //=========== EXPECTATION ============
 
-double Word::expect(unsigned long n, Drifting_Markov & DMM)
+double Word::expect(long n, Drifting_Markov & DMM)
 {
-  cout<<"Compute Expectation..."<<endl;
+  if(VERBOSE)
+    {
+      cout<<"Compute Expectation..."<<endl;
+    }
   double Nexp=0;
-  unsigned long i;
+  long i;
   for (i=0;i<n-_length+1;i++)
     {
       Nexp+=proba(i,DMM);
+      //cout<<i<<" "<<proba(i,DMM)<<" "<<_length<<endl;
     }
 
   return Nexp;

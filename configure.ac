@@ -1,15 +1,17 @@
 dnl Process this file with autoconf to produce a configure script.
-AC_INIT(src/drimm.cc)
-AM_INIT_AUTOMAKE(DRIMM,1.1)
+AC_INIT(DRIMM,2.1)
+AC_CONFIG_SRCDIR(src/drimm.cc)
+AM_INIT_AUTOMAKE
 AM_CONFIG_HEADER(config.h)
 
 dnl Checks for programs.
+AC_CONFIG_MACRO_DIR([m4])
 AC_PROG_AWK
 AC_PROG_CC
 AC_PROG_CXX
 AC_PROG_INSTALL
 AC_PROG_LN_S
-AC_PROG_RANLIB
+LT_INIT
 AC_PROG_F77
 AC_F77_LIBRARY_LDFLAGS
 AC_PROG_LIBTOOL
@@ -19,12 +21,13 @@ AC_ARG_ENABLE(debug, [ --enable-debug    Debug Mode],
 CXXFLAGS="-g" )
 
 dnl Checks for libraries.
-
 AC_CHECK_LIB(m,main)
-AC_CHECK_LIB(gslcblas,main)
-AC_CHECK_LIB(gsl,main)
+AC_CHECK_LIB(c,main)
+AC_PATH_PROG(GSLCONFIG,gsl-config)
+if test "x${GSLCONFIG}" == "x" ; then
+  AC_MSG_ERROR("GSL library! DRIMM cannot be compiled.")
+fi
 AC_LANG_CPLUSPLUS
-AC_CHECK_LIB(seqpp,main)
 AC_LANG_C
 
 dnl Checks for header files.
@@ -38,4 +41,4 @@ dnl Checks for library functions.
 
 AC_PROG_MAKE_SET
 
-AC_OUTPUT(Makefile src/Makefile src/blas/Makefile src/lapack/Makefile)
+AC_OUTPUT(Makefile src/Makefile src/blas/Makefile src/lapack/Makefile src/argtable2/Makefile src/seqpp/Makefile)

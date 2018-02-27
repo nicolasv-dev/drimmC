@@ -1,6 +1,6 @@
 # dna
 a A : t T 
-g G : c C
 c C : g G
+g G : c C
 t T : a A
 ? n N

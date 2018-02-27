@@ -1,3 +1,22 @@
+/* Drifting_Markov.h
+ *
+ * Copyright (C) 2008 Laboratoire Statistique & Genome
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or (at
+ * your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ */
+
 #ifndef DRIFTING_MARKOV_H
 #define DRIFTING_MARKOV_H
 
@@ -72,8 +91,8 @@ class Drifting_Markov
   short _alphabet_size;            //Alphabet size
   int _tPi;                        //Size of transition matrix
   short _order;                    //Order of the Markov model
-  unsigned long _n;                //Size of the modeled sequence
-
+  long _n;                         //Size of the model
+  bool _model_size_given ;         //Model size is given
  
 //===========================================================================================
   
@@ -83,21 +102,25 @@ class Drifting_Markov
   virtual double Pi(int t, int i, int j)=0; 
   virtual int nb_param()=0;
   virtual int config_file(ofstream& cf)=0;
-  virtual int printinfo(const Translator & alpha, ofstream& fr)=0;
-  virtual int printinfo(const Sequence & seq, ofstream& fr)=0;
   virtual int degree()=0;
 
   //--------------//
   // Constructors //
   //--------------//
   
-  //DMM from one sequence
-  Drifting_Markov(const Sequence & seq);
+  //DMM from one sequence : model size =  sequence size 
+  //Drifting_Markov(const Sequence & seq);
   
-  //DMM from a group of sequences (mean Pi_t)
-  Drifting_Markov(const SequenceSet & seqset);
+  //DMM from a group of sequences (mean Pi_t) : model size = first sequence size 
+  //Drifting_Markov(const SequenceSet & seqset);
+ 
+  //DMM from one sequence : model size + 1 >= sequence size 
+  Drifting_Markov(const Sequence & seq, long n = 0);
+  
+  //DMM from a group of sequences : each model size + 1 >= each sequence size
+  Drifting_Markov(const SequenceSet & seqset, long * n = NULL);
 
-  //DMM from a config_file (in sub-classes)
+  //DMM from a config_file (in sub-classes) 
   Drifting_Markov();
 
   //Copy constructor
@@ -123,54 +146,56 @@ class Drifting_Markov
   //BIC = 2*L - k*log(n)
   double BIC(const Sequence & seq);
 
-
-  //++++++++++++++++++++++++++++++++++++++++++++++++++++++
-  //            Not beautiful! Not useful!
-  //++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-  //Calcul du je ne sais quoi... sum([Pi(X(t-1),X(t))-1]^2)
-  double JNSQ_DMM(const Sequence & seq);
-  //Calcul du je ne sais quoi... sum([Pi(X(t-1),X(t))-1]^2)
-  double JNSQ_MM(const Sequence & seq);
-  //Calcul du je ne sais quoi... sum([Pi(X(t-1),X(t))-1]^2)
-  double JNSQ_HMM(const Sequence & seq, char * model, char * viter, int order, int etats);
-  
-  //++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-  //Stationary laws in trace_stat_num.out, num is the number of the sequence in a SequenceSet
-  int proba_stat_evol(int num);
-
   //Stationary law of letter at position t
-  double proba_stat(unsigned long t, int letter);
+  double proba_stat(long t, int letter);
   
   //Stationary laws between positions in and out 
   //in trace_stat_segment_num.out, num is the number of the sequence in a SequenceSet
-  int proba_stat_evol(int num, unsigned long in, unsigned long out);
+  void proba_stat_evol(int num, long in, long out, char * output_file);
 
-  //Distribution in trace_dist_num.out, num is the number of the sequence in a SequenceSet
-  int distrib_evol(int num);
+  //Stationary laws in trace_stat_num.out, num is the number of the sequence in a SequenceSet
+  void proba_stat_evol(int num, char * output_file);
 
-  //Distribution of letter at position t
-  double distrib(unsigned long t, int letter);
-  
   //Distribution between positions in and out 
   //in trace_dist_segment_num.out, num is the number of the sequence in a SequenceSet
-  int distrib_evol(int num, unsigned long in, unsigned long out);
+  void distrib_evol(int num, long in, long out, char * output_file);
+  
+  //Distribution in trace_dist_num.out, num is the number of the sequence in a SequenceSet
+  void distrib_evol(int num, char * output_file);
 
   //Simulation in file sim
-  int simulation(char * alphabet_file, ofstream& sim);
+  void simulation(char * alphabet_file, ofstream& sim);
 
-  //Sequence size
-  unsigned long length();
+  //Model size
+  long length();
 
   //Order
-  int order();
+  short order();
 
  //Alphabet_size
   int alphabet_size();
 
   //Print transition matrix Pi_t at position t in file pit
-  int print_Pit(unsigned long t, ofstream& pit);
+  void print_Pit(long t, ofstream& pit);
+
+  ////Product of Pi_t from t=k1 to t=k2
+  //void Pi_k1k2(long k1,long k2,double **Pik1k2);
+
+  //Reliability
+  void R(int num, long k1,long k2,int s1, char * output_file);
+
+  //Availability
+  void A(int num, long k1,long k2,int s1, char * output_file);
+
+  //Maintainability
+  void M(int num, long k1,long k2,int s1, char * output_file);
+
+  //BMP-failure rate
+  void lb(int num, long k1,long k2,int s1, char * output_file);
+
+  //RG-failure rate
+  void r(int num, long k1,long k2,int s1, char * output_file);
+
 
 };
 

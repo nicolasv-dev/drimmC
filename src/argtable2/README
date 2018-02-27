@@ -1,0 +1,5 @@
+Modifications to argtable2 for a compliant installation:
+
+* remove everything except *.h *.c
+* move #include "config.h"  to #include <config.h>
+* add configure.in instructions

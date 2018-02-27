@@ -1,5 +1,26 @@
+/* drimm.cc
+ *
+ * Copyright (C) 2008 Laboratoire Statistique & Genome
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or (at
+ * your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ */
+#include <unistd.h>
+
 #include "Drifting_Markov.h"
 #include "Polynomial.h"
+#include "Polynomial_M.h"
 #include "Splines.h"
 #include "Splines_M.h"
 #include "Splines_H.h"
@@ -25,24 +46,24 @@ int main(int argc, char *argv[])
   
   //Number of arguments in the command line
   int     num_arg=1 ; 
-  //FIle describing the alphabet (fa).
+  //File describing the alphabet (a).
   char  * alphabet_file=NULL  ;
-  //File containing sequences (fs).
+  //Base name for all output files.
+  char  * output_file=NULL  ;
+  //File containing model size (s,ss,sm).
+  char  * model_size_file=NULL  ; 
+  //File containing sequences (s).
   char  * sequence_file=NULL  ; 
-  //File containing sequences (fsm).
+  //File containing sequences (sm).
   char  * sequence_mean_file=NULL  ;
+  //File containing sequences (ss).
+  char  * sequence_sum_file=NULL  ;
   //File containing sequences for the computation of the log-likelihood
   char  * sequence_file_l=NULL  ;
   //File containing sequences for the computation of AIC
   char  * sequence_file_aic=NULL  ;
   //File containing sequences for the computation of BIC
   char  * sequence_file_bic=NULL  ;
-  //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-  //  Not very beautiful
-  //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-  //File containing sequences for the computation of JNSQ
-  //char  * sequence_file_jnsq=NULL  ;
-  //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++
   //Configuration file
   char  * model_file=NULL  ;
   //Order and degree
@@ -53,61 +74,78 @@ int main(int argc, char *argv[])
   int SpH=0;
   int Spl=0;
   int Poly=0;
+  int PolyM=0;
   //Splines number of segments and methods
   int N=0;
+  //Splines number of aller-retour
+  int Nar=0;
   //Computation of log-likelihood, AIC, BIC, stationary laws?
   int L=0;
   int AIC=0; 
   int BIC=0;
-  int JNSQ=0;
   int l=0;
   int aic=0; 
   int bic=0;
-  //+++++++++++++
-  //int jnsq=0;
-  //+++++++++++++
   int law=0;
   int slaw=0; 
   int dist=0;
   int sdist=0;
   int model=0;
-  unsigned long in =0;
-  unsigned long out=0;
+  long in_l =-1;
+  long out_l=-1;
+  long in_d =-1;
+  long out_d=-1;
+  int model_size =0;
+  // long * n =new long [100] ; // = NULL ;
+  long * n = NULL ;
+  long z= 0 ;
 
   //Order?
   int ord=0;
   //Degree?
   int deg=0;
+  //model size ?
+  int ns=0;  
   //Number of segments?
   int Ns=0;
+  //Number of aller-retour?
+  int Nars=0;
   //Pi_t?
   int PI=0;
   //Simulation?
   int simu=0;
-  //Output a configuration file?
-  int config=0;
+  int nb_simu=0;
+  //Simple model?
+  int fs=0;
   //Mean model?
   int fsm=0;
-  //Just to return the size of the sequence
-  int NU=0;
-
-  //Help
+  //Sum model?
+  int fss=0;
+  //Reliability measures
+  int R=0,A=0,M=0,lb=0,r =0;
+  int s1R=0,s1A=0,s1M=0,s1lb=0,s1r =0;
+  long in_R =-1;
+  long out_R=-1;
+  long in_A =-1;
+  long out_A=-1;
+  long in_M =-1;
+  long out_M=-1;
+  long in_lb =-1;
+  long out_lb=-1;
+  long in_r =-1;
+  long out_r=-1;
+ //Help
   int h=0;
+  int i=0;
 
-  //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-  //HMM (after SHOW without special states (only two states or three states, four...)
-  //All the states have the same order
-  char  * model_hmm=NULL  ;
-  char  * viterbi_hmm=NULL  ;
-  int order_hmm=0;
-  int etat_hmm=0;
-  //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+  srand ( time(NULL) );
 
+  // Parameters checking
+  int error =0;
 
-  //Parameters checking
   while (num_arg < argc)
     {
-      if ((strcmp (argv[num_arg], "-SpM") == 0) && (num_arg + 1 < argc))
+      if (strcmp (argv[num_arg], "-SpM") == 0)
 	{
 	  SpM=1;
 	  num_arg++ ;
@@ -131,287 +169,681 @@ int main(int argc, char *argv[])
 		num_arg++ ;
 	      } 
 	    else
-	      if (strcmp (argv[num_arg], "-fa") == 0)
+	      if (strcmp (argv[num_arg], "-PolyM") == 0)
 		{
-		  num_arg++ ;
-		  alphabet_file= argv[num_arg] ;
+		  PolyM=1;
 		  num_arg++ ;
 		} 
 	      else 
-		if (strcmp (argv[num_arg], "-fs") == 0)
+		if (strcmp (argv[num_arg], "-out") == 0)
 		  {
 		    num_arg++ ;
-		    sequence_file= argv[num_arg] ;
-		    num_arg++ ;
-		  } 
-		else 
-		  if (strcmp (argv[num_arg], "-fsm") == 0)
+		    output_file= argv[num_arg] ;
+		    ofstream testfile(output_file);
+		    if (!testfile.good()) {
+		      cerr <<  "Unable to open file " << output_file << endl;
+		      exit(-1);
+		    }
+		    testfile.close();
+		    unlink(output_file);
+		    num_arg++ ;		    
+		  }
+		else
+		  if (strcmp (argv[num_arg], "-a") == 0)
 		    {
 		      num_arg++ ;
-		      fsm=1;
-		      sequence_mean_file= argv[num_arg] ;
+		      alphabet_file= argv[num_arg] ;
+		      ifstream testfile(alphabet_file);
+		      if (!testfile.good()) {
+			cerr <<  "Unable to open file " << alphabet_file << endl;
+			exit(-1);
+		      }
+		      testfile.close();
 		      num_arg++ ;
 		    } 
 		  else 
-		    if (strcmp (argv[num_arg], "-order") == 0)
+		    if (strcmp (argv[num_arg], "-s") == 0)
 		      {
 			num_arg++ ;
-			ord=1;
-			order= atoi(argv[num_arg]); 
+			fs=1;
+			sequence_file= argv[num_arg] ;
+			ifstream testfile(sequence_file);
+			if (!testfile.good()) {
+			  cerr <<  "Unable to open file " << sequence_file << endl;
+			  exit(-1);
+			}
+			testfile.close();
 			num_arg++ ;
 		      } 
 		    else 
-		      if (strcmp (argv[num_arg], "-deg") == 0)
+		      if (strcmp (argv[num_arg], "-sm") == 0)
 			{
 			  num_arg++ ;
-			  deg=1;
-			  degree= atoi(argv[num_arg]); 
+			  fsm=1;
+			  sequence_mean_file= argv[num_arg] ;
+			  ifstream testfile(sequence_mean_file);
+			  if (!testfile.good()) {
+			    cerr <<  "Unable to open file " << sequence_mean_file << endl;
+			    exit(-1);
+			  }
+			  testfile.close();
 			  num_arg++ ;
-			}  
+			} 
 		      else 
-			if (strcmp (argv[num_arg], "-N") == 0)
+			if (strcmp (argv[num_arg], "-ss") == 0)
 			  {
 			    num_arg++ ;
-			    Ns=1;
-			    N= atoi(argv[num_arg]); 
+			    fss=1;
+			    sequence_sum_file= argv[num_arg] ;
+			    ifstream testfile(sequence_sum_file);
+			    if (!testfile.good()) {
+			      cerr <<  "Unable to open file " << sequence_sum_file << endl;
+			      exit(-1);
+			    }
+			    testfile.close();
 			    num_arg++ ;
-			  } 		 
+			  } 
 			else 
-			  if (strcmp (argv[num_arg], "-L") == 0)
-			    {		  
-			      L=1;
+			  if (strcmp (argv[num_arg], "-n") == 0)
+			    {
 			      num_arg++ ;
-			    } 
+			      ns=1;
+			      if(is_number(argv[num_arg]))
+				{
+				  if(num_arg  < argc && is_number(argv[num_arg]) )
+				    {
+				      model_size= atoi(argv[num_arg]); 
+				      num_arg++ ;
+				    }
+				  else
+				    {
+				      cerr <<  "Unable to read -n <model_size> " << endl;
+				      exit(-1);		
+				    }
+				}
+			      else
+				{
+				  model_size_file= argv[num_arg] ;
+				  ifstream testfile(model_size_file);
+				  if (!testfile.good()) {
+				    cerr <<  "Unable to open file " << model_size_file << endl;
+				    exit(-1);
+				  }
+				  testfile.close();
+				  num_arg++;				  
+				}
+			    } 			 
 			  else 
-			    if (strcmp (argv[num_arg], "-AIC") == 0)
+			    if (strcmp (argv[num_arg], "-order") == 0)
 			      {
-				AIC=1;
 				num_arg++ ;
+				ord=1;
+				if(num_arg  < argc && is_number(argv[num_arg]) )
+				  {
+				    order= atoi(argv[num_arg]); 
+				    num_arg++ ;
+				  }
+				else
+				  {
+				    cerr <<  "Unable to read -order <order> " << endl;
+				    exit(-1);		
+				  }
 			      } 
 			    else 
-			      if (strcmp (argv[num_arg], "-BIC") == 0)
+			      if (strcmp (argv[num_arg], "-deg") == 0)
 				{
-				  BIC=1;
 				  num_arg++ ;
-				} 	 
+				  deg=1;
+				  if(num_arg  < argc && is_number(argv[num_arg]) )
+				    {
+				      degree = atoi(argv[num_arg]);  
+				      num_arg++ ;
+				    }
+				  else
+				    {
+				      cerr <<  "Unable to read -deg <degree> " << endl;
+				      exit(-1);		
+				    }
+				}  
 			      else 
-				if (strcmp (argv[num_arg], "-l") == 0)
-				  {		  
-				    l=1;
+				if (strcmp (argv[num_arg], "-N") == 0)
+				  {
 				    num_arg++ ;
-				    sequence_file_l= argv[num_arg] ;
-				    num_arg++ ;
+				    Ns=1;
+				    if(num_arg  < argc && is_number(argv[num_arg]) )
+				      {
+					N= atoi(argv[num_arg]); 
+					num_arg++ ;
+				      }
+				    else
+				      {
+					cerr <<  "Unable to read -N <Number of segments>0> " << endl;
+					exit(-1);		
+				      }
 				  } 
 				else 
-				  if (strcmp (argv[num_arg], "-aic") == 0)
+				  if (strcmp (argv[num_arg], "-Nar") == 0)
 				    {
-				      aic=1;
 				      num_arg++ ;
-				      sequence_file_aic= argv[num_arg] ;
-				      num_arg++ ;
-				    } 
-				  else 
-				    if (strcmp (argv[num_arg], "-bic") == 0)
-				      {
-					bic=1;
-					num_arg++ ;
-					sequence_file_bic= argv[num_arg] ;
-					num_arg++ ;
-				      }  
-				    else 
-				      if (strcmp (argv[num_arg], "-law") == 0)
+				      Nars=1;
+				      if(num_arg  < argc && is_number(argv[num_arg]) )
 					{
-					  law=1;
-					  num_arg++;
+					  Nar= atoi(argv[num_arg]); 
+					  num_arg++ ;
+					}
+				      else
+					{
+					  cerr <<  "Unable to read -Nar <Number of ar>0> " << endl;
+					  exit(-1);		
+					}
+				    } 	
+				  else 
+				    if (strcmp (argv[num_arg], "-L") == 0)
+				      {		  
+					L=1;
+					num_arg++ ;
+				      } 
+				    else 
+				      if (strcmp (argv[num_arg], "-AIC") == 0)
+					{
+					  AIC=1;
+					  num_arg++ ;
 					} 
 				      else 
-					if (strcmp (argv[num_arg], "-slaw") == 0)
+					if (strcmp (argv[num_arg], "-BIC") == 0)
 					  {
-					    slaw=1;
-					    num_arg++;
-					    in = atoi(argv[num_arg]);
+					    BIC=1;
 					    num_arg++ ;
-					    out = atoi(argv[num_arg]);
-					    num_arg++;
-					  } 
+					  } 	 
 					else 
-					  if (strcmp (argv[num_arg], "-dist") == 0)
-					    {
-					      dist=1;
-					      num_arg++;
+					  if (strcmp (argv[num_arg], "-l") == 0)
+					    {		  
+					      l=1;
+					      num_arg++ ;
+					      sequence_file_l= argv[num_arg] ;
+					      ifstream testfile(sequence_file_l);
+					      if (!testfile.good()) {
+						cerr <<  "Unable to open file " << sequence_file_l << endl;
+						exit(-1);
+					      }
+					      testfile.close();
+					      num_arg++ ;
 					    } 
 					  else 
-					    if (strcmp (argv[num_arg], "-sdist") == 0)
+					    if (strcmp (argv[num_arg], "-aic") == 0)
 					      {
-						sdist=1;
-						num_arg++;
-						in = atoi(argv[num_arg]);
+						aic=1;
 						num_arg++ ;
-						out = atoi(argv[num_arg]);
-						num_arg++;
+						sequence_file_aic= argv[num_arg] ;
+						ifstream testfile(sequence_file_aic);
+						if (!testfile.good()) {
+						  cerr <<  "Unable to open file " << sequence_file_aic << endl;
+						  exit(-1);
+						}
+						testfile.close();
+						num_arg++ ;
 					      } 
 					    else 
-					      if (strcmp (argv[num_arg], "-nv") == 0)
+					      if (strcmp (argv[num_arg], "-bic") == 0)
 						{
-						  VERBOSE=0;
+						  bic=1;
 						  num_arg++ ;
-						} 
+						  sequence_file_bic= argv[num_arg] ;
+						  ifstream testfile(sequence_file_bic);
+						  if (!testfile.good()) {
+						    cerr <<  "Unable to open file " << sequence_file_bic << endl;
+						    exit(-1);
+						  }
+						  testfile.close();
+						  num_arg++ ;
+						}  
 					      else 
-						if (strcmp (argv[num_arg], "-NU") == 0)
+						if (strcmp (argv[num_arg], "-law") == 0)
 						  {
-						    NU=1;
-						    num_arg++ ;
-						  }  
+						    law=1;
+						    num_arg++;
+						  } 
 						else 
-						  if (strcmp (argv[num_arg], "-pi") == 0)
+						  if (strcmp (argv[num_arg], "-slaw") == 0)
 						    {
-						      PI=1;
-						      num_arg++ ;
-						    }  
-						  else 
-						    if (strcmp (argv[num_arg], "-simu") == 0)
-						      {
-							simu=1;
-							num_arg++ ;
-						      }  
-						    else 
-						      if (strcmp (argv[num_arg], "-cf") == 0)
+						      slaw=1;
+						      num_arg++;
+						      if(num_arg  < argc && is_number(argv[num_arg]) )
 							{
-							  config=1;
+							  in_l = atoi(argv[num_arg]);
 							  num_arg++ ;
-							}  
+							}
+						      else
+							{
+							  cerr <<  "Unable to read -slaw <in_l>0> " << endl;
+							  exit(-1);		
+							}
+						      if(num_arg  < argc && is_number(argv[num_arg]) )
+							{
+							  out_l = atoi(argv[num_arg]);
+							  num_arg++;
+							}
+						      else
+							{
+							  cerr <<  "Unable to read -slaw <out_l>0> " << endl;
+							  exit(-1);		
+							}
+						    } 
+						  else 
+						    if (strcmp (argv[num_arg], "-dist") == 0)
+						      {
+							dist=1;
+							num_arg++;
+						      } 
+						    else 
+						      if (strcmp (argv[num_arg], "-sdist") == 0)
+							{
+							  sdist=1;
+							  num_arg++;
+							  if(num_arg  < argc && is_number(argv[num_arg]) )
+							    {
+							      in_d = atoi(argv[num_arg]);
+							      num_arg++ ;
+							    }
+							  else
+							    {
+							      cerr <<  "Unable to read -sdist <in_d>0> " << endl;
+							      exit(-1);		
+							    }
+							  if(num_arg  < argc && is_number(argv[num_arg]) )
+							    {
+							      out_d = atoi(argv[num_arg]);
+							      num_arg++;
+							    }
+							  else
+							    {
+							      cerr <<  "Unable to read -sdist <out_d>0> " << endl;
+							      exit(-1);		
+							    }
+							} 
 						      else 
-							if (strcmp (argv[num_arg], "-JNSQ") == 0)
+							if (strcmp (argv[num_arg], "-nv") == 0)
 							  {
-							    JNSQ=1;
-							    num_arg++ ;
-							    model_hmm= argv[num_arg] ;
-							    num_arg++ ;
-							    viterbi_hmm= argv[num_arg] ;
-							    num_arg++ ;
-							    order_hmm=order;
-							    etat_hmm= atoi(argv[num_arg]); 
+							    VERBOSE=0;
 							    num_arg++ ;
 							  } 
 							else 
-							  if (strcmp (argv[num_arg], "-model") == 0)
+							  if (strcmp (argv[num_arg], "-pi") == 0)
 							    {
-							      model=1;
-							      num_arg++ ;
-							      model_file= argv[num_arg] ;
+							      PI=1;
 							      num_arg++ ;
 							    }  
 							  else 
-							    if (strcmp (argv[num_arg], "-h") == 0)
+							    if (strcmp (argv[num_arg], "-simu") == 0)
 							      {
+
 								num_arg++ ;
-								h=1;
-							      } 
+								simu=1;
+								if(num_arg  < argc && is_number(argv[num_arg]) )
+								  {
+								    nb_simu= atoi(argv[num_arg]); 
+								    num_arg++ ;
+								  }
+								else
+								  {
+								    cerr <<  "Unable to read -simu <nb_simu>0> " << endl;
+								    exit(-1);		
+								  }
+							      }  
 							    else 
-							      {
-								cerr << "Way to do : "<< argv[0]
-								     << " {-SpM -N <Number of segments>0>"<<endl
-								     << " OR -SpH -N <Number of segments>0>"<<endl
-								     << " OR -Spl -N <Number of segments>0>"<<endl
-								     << " OR -Poly}"<<endl
-								     << " -fa <alphabet_file>"<<endl
-								     << " {-fs <sequence_file> OR  -fsm <sequence_mean_file>}"<<endl
-								     << " -order <order>=0>"<<endl
-								     << " {-deg <degree>=0>}"<<endl
-								     << " [-L]"
-								     << " [-AIC]"
-								     << " [-BIC]"
-								     << " [-JNSQ <model_hmm> <viterbi_hmm> etat_hmm]"				 
-								     << " [-l <sequence_file_l>]"
-								     << " [-aic <sequence_file_aic>]"
-								     << " [-bic <sequence_file_bic>]"
-								     << " [-law]"
-								     << " [-slaw <in>0> <out>0>]"
-								     << " [-dist]"
-								     << " [-sdist <in>0> <out>0>]"
-								     << " [-nv]"
-								     << " [-pi]"
-								     << " [-simu]"
-								     << " [-cf]"
-								     << " [-h]"
-								     << endl 
-								     << " or : "<< argv[0]
-								     << " -model <model_file>"<<endl
-								     << " -fa <alphabet_file>"<<endl
-								     << " [-l <sequence_file_l>]"
-								     << " [-aic <sequence_file_aic>]"
-								     << " [-bic <sequence_file_bic>]"
-								     << " [-law]"
-								     << " [-slaw <in>0> <out>0>]"
-								     << " [-dist]"
-								     << " [-sdist <in>0> <out>0>]"
-								     << " [-nv]"
-								     << " [-pi]"
-								     << " [-simu]"
-								     << " [-cf]"
-								     << " [-h]"							  
-								     <<endl;
-								return (1) ;
-							      }
+							      if (strcmp (argv[num_arg], "-R") == 0)
+								{
+
+								  num_arg++ ;
+								  R=1;
+								  if(num_arg  < argc && is_number(argv[num_arg]) )
+								    {
+								      s1R= atoi(argv[num_arg]); 
+								      num_arg++ ;
+								    }
+								  else
+								    {
+								      cerr <<  "Unable to read -R <s1R>0> " << endl;
+								      exit(-1);		
+								    }
+								  if(num_arg  < argc && is_number(argv[num_arg]) )
+								    {
+								      in_R = atoi(argv[num_arg]);
+								      num_arg++ ;
+								    }
+								  else
+								    {
+								      cerr <<  "Unable to read -R <in_R>=0> " << endl;
+								      exit(-1);		
+								    }
+								  if(num_arg  < argc && is_number(argv[num_arg]) )
+								    {
+								      out_R = atoi(argv[num_arg]);
+								      num_arg++;
+								    }
+								  else
+								    {
+								      cerr <<  "Unable to read -R <out_R>=0> " << endl;
+								      exit(-1);		
+								    }
+								}  
+							      else 
+								if (strcmp (argv[num_arg], "-A") == 0)
+								  {
+
+								    num_arg++ ;
+								    A=1;
+								    if(num_arg  < argc && is_number(argv[num_arg]) )
+								      {
+									s1A= atoi(argv[num_arg]); 
+									num_arg++ ;
+								      }
+								    else
+								      {
+									cerr <<  "Unable to read -A <s1A>0> " << endl;
+									exit(-1);		
+								      }
+								    if(num_arg  < argc && is_number(argv[num_arg]) )
+								      {
+									in_A = atoi(argv[num_arg]);
+									num_arg++ ;
+								      }
+								    else
+								      {
+									cerr <<  "Unable to read -A <in_A>=0> " << endl;
+									exit(-1);		
+								      }
+								    if(num_arg  < argc && is_number(argv[num_arg]) )
+								      {
+									out_A = atoi(argv[num_arg]);
+									num_arg++;
+								      }
+								    else
+								      {
+									cerr <<  "Unable to read -A <out_A>=0> " << endl;
+									exit(-1);		
+								      }
+								  }  
+								else 
+								  if (strcmp (argv[num_arg], "-M") == 0)
+								    {
+
+								      num_arg++ ;
+								      M=1;
+								      if(num_arg  < argc && is_number(argv[num_arg]) )
+									{
+									  s1M= atoi(argv[num_arg]); 
+									  num_arg++ ;
+									}
+								      else
+									{
+									  cerr <<  "Unable to read -M <s1M>0> " << endl;
+									  exit(-1);		
+									}
+								      if(num_arg  < argc && is_number(argv[num_arg]) )
+									{
+									  in_M = atoi(argv[num_arg]);
+									  num_arg++ ;
+									}
+								      else
+									{
+									  cerr <<  "Unable to read -M <in_M>=0> " << endl;
+									  exit(-1);		
+									}
+								      if(num_arg  < argc && is_number(argv[num_arg]) )
+									{
+									  out_M = atoi(argv[num_arg]);
+									  num_arg++;
+									}
+								      else
+									{
+									  cerr <<  "Unable to read -M <out_M>=0> " << endl;
+									  exit(-1);		
+									}
+								    }  
+								  else 
+								    if (strcmp (argv[num_arg], "-lb") == 0)
+								      {
+
+									num_arg++ ;
+									lb=1;
+									if(num_arg  < argc && is_number(argv[num_arg]) )
+									  {
+									    s1lb= atoi(argv[num_arg]); 
+									    num_arg++ ;
+									  }
+									else
+									  {
+									    cerr <<  "Unable to read -lb <s1lb>0> " << endl;
+									    exit(-1);		
+									  }
+									if(num_arg  < argc && is_number(argv[num_arg]) )
+									  {
+									    in_lb = atoi(argv[num_arg]);
+									    num_arg++ ;
+									  }
+									else
+									  {
+									    cerr <<  "Unable to read -lb <in_lb>=0> " << endl;
+									    exit(-1);		
+									  }
+									if(num_arg  < argc && is_number(argv[num_arg]) )
+									  {
+									    out_lb = atoi(argv[num_arg]);
+									    num_arg++;
+									  }
+									else
+									  {
+									    cerr <<  "Unable to read -lb <out_lb>=0> " << endl;
+									    exit(-1);		
+									  }
+								      }  
+								    else 
+								      if (strcmp (argv[num_arg], "-r") == 0)
+									{
+
+									  num_arg++ ;
+									  r=1;
+									  if(num_arg  < argc && is_number(argv[num_arg]) )
+									    {
+									      s1r= atoi(argv[num_arg]); 
+									      num_arg++ ;
+									    }
+									  else
+									    {
+									      cerr <<  "Unable to read -r <s1r>0> " << endl;
+									      exit(-1);		
+									    }
+									  if(num_arg  < argc && is_number(argv[num_arg]) )
+									    {
+									      in_r = atoi(argv[num_arg]);
+									      num_arg++ ;
+									    }
+									  else
+									    {
+									      cerr <<  "Unable to read -r <in_r>=0> " << endl;
+									      exit(-1);		
+									    }
+									  if(num_arg  < argc && is_number(argv[num_arg]) )
+									    {
+									      out_r = atoi(argv[num_arg]);
+									      num_arg++;
+									    }
+									  else
+									    {
+									      cerr <<  "Unable to read -r <out_r>=0> " << endl;
+									      exit(-1);		
+									    }
+									}  
+								      else 
+									if (strcmp (argv[num_arg], "-cf") == 0)
+									  {
+									    model=1;
+									    num_arg++ ;
+									    model_file= argv[num_arg] ;
+									    ifstream testfile(model_file);
+									    if (!testfile.good()) {
+									      cerr <<  "Unable to open file " << model_file << endl;
+									      exit(-1);
+									    }
+									    testfile.close();
+									    num_arg++ ;
+									  }  
+									else 
+									  if (strcmp (argv[num_arg], "-h") == 0)
+									    {
+									      num_arg++ ;
+									      h=1;
+									    } 
+									  else 
+									    {
+									      cerr << "WAY TO DO : "<< argv[0]<<endl
+										   << "   {"<<endl
+										   << "    -SpM -N <Number of segments>0> OR"<<endl
+										   << "    -SpH -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
+										   << "    -Spl -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
+										   << "    -Poly OR"<<endl
+										   << "    -PolyM"<<endl
+										   << "   }"<<endl
+										   << "   {"<<endl
+										   << "    -s <sequence_file> OR"<<endl
+										   << "    -sm <sequence_mean_file> OR"<<endl
+										   << "    -ss <sequence_sum_file>"<<endl
+										   << "   }"<<endl
+										   << "   {"<<endl
+										   << "    -deg <degree>=0>"<<endl
+										   << "   }"<<endl
+										   << "   -order <order>=0>"<<endl
+										   << "   -out <basename>"<<endl
+										   << "   -a <alphabet_file>"<<endl
+										   << "   [-n <model_size_file>] OR"<<endl
+										   << "   [-n <model_size>0>]"<<endl
+										   << "   [-L]"
+										   << " [-AIC]"
+										   << " [-BIC]"<<endl
+										   << "   [-l <sequence_file_l>]"
+										   << " [-aic <sequence_file_aic>]"
+										   << " [-bic <sequence_file_bic>]"<<endl
+										   << "   [-law]"
+										   << " [-slaw <in_l>=0> <out_l>=0>]"<<endl
+										   << "   [-dist]"
+										   << " [-sdist <in_d>=0> <out_d>=0>]"<<endl
+										   << "   [-pi]"
+										   << " [-simu <nb_simu>0>]"
+										   << " [-R <s1R>0> <in_R>=0> <out_R>=0>]"
+										   << " [-A <s1A>0> <in_A>=0> <out_A>=0>]"
+										   << " [-M <s1M>0> <in_M>=0> <out_M>=0>]"
+										   << " [-lb <s1lb>0> <in_lb>=0> <out_lb>=0>]"
+										   << " [-r <s1r>0> <in_r>=0> <out_r>=0>]"
+										   << " [-nv]"
+										   << " [-h]"<<endl
+										   << endl 
+										   << "OR : "<< argv[0]<<endl
+										   << "   -cf <model_file>"
+										   << " -a <alphabet_file>"
+										   << " -out <basename>"<<endl
+										   << "   [-l <sequence_file_l>]"
+										   << " [-aic <sequence_file_aic>]"
+										   << " [-bic <sequence_file_bic>]"<<endl
+										   << "   [-law]"
+										   << " [-slaw <in_l>0> <out_l>0>]"<<endl
+										   << "   [-dist]"
+										   << " [-sdist <in_d>0> <out_d>0>]"<<endl
+										   << "   [-pi]"
+										   << " [-simu <nb_simu>0>]"
+										   << " [-R <s1R>0> <in_R>=0> <out_R>=0>]"
+										   << " [-A <s1A>0> <in_A>=0> <out_A>=0>]"
+										   << " [-M <s1M>0> <in_M>=0> <out_M>=0>]"
+										   << " [-lb <s1lb>0> <in_lb>=0> <out_lb>=0>]"
+										   << " [-r <s1r>0> <in_r>=0> <out_r>=0>]"
+										   << " [-nv]"
+										   << " [-h]"<<endl							  
+										   <<endl;
+									      return (1) ;
+									    }
     }
   
 
   if((h==1)||(num_arg==1))
     {
       cout<<endl;
-      cout<<"\x1b[001;031m##############################################################\x1b[000m"
+      cout<<"##############################################################"
 	  <<endl
-	  <<"\x1b[001;031m##########################          ##########################\x1b[000m"
+	  <<"##########################          ##########################"
 	  <<endl
-	  <<"\x1b[001;031m##########################   HELP   ##########################\x1b[000m"
+	  <<"##########################   HELP   ##########################"
 	  <<endl
-	  <<"\x1b[001;031m##########################          ##########################\x1b[000m"
+	  <<"##########################          ##########################"
 	  <<endl
-	  <<"\x1b[001;031m##############################################################\x1b[000m"
+	  <<"##############################################################"
 	  <<endl
 	  <<endl;
 
-      cout<<"Use 0:\x1b[001m DRIMM -h\x1b[000m"
+      cout<<"Use 0: DRIMM -h"
 	  <<endl<<endl;
 
-      cout<<"Use 1:\x1b[001m DRIMM"
-	  << " {-SpM -N <Number of segments>0>"<<endl
-	  << " OR -SpH -N <Number of segments>0>"<<endl
-	  << " OR -Spl -N <Number of segments>0>"<<endl
-	  << " OR -Poly}"<<endl
-	  << " -fa <alphabet_file>"<<endl
-	  << " {-fs <sequence_file> OR  -fsm <sequence_mean_file>}"<<endl
-	  << " -order <order>=0>"<<endl
-	  << " {-deg <degree>=0>}"<<endl
-	  << " [-L]"
+      cout<<"Use 1: DRIMM"
+	  << "   {"<<endl
+	  << "    -SpM -N <Number of segments>0> OR"<<endl
+	  << "    -SpH -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
+	  << "    -Spl -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
+	  << "    -Poly OR"<<endl
+	  << "    -PolyM"<<endl
+	  << "   }"<<endl
+	  << "   {"<<endl
+	  << "    -s <sequence_file> OR"<<endl
+	  << "    -sm <sequence_mean_file> OR"<<endl
+	  << "    -ss <sequence_sum_file>"<<endl
+	  << "   }"<<endl
+	  << "   {"<<endl
+	  << "    -deg <degree>=0>"<<endl
+	  << "   }"<<endl
+	  << "   -order <order>=0>"<<endl
+	  << "   -out <basename>"<<endl
+	  << "   -a <alphabet_file>"<<endl
+	  << "   [-n <model_size_file>] OR"<<endl
+	  << "   [-n <model_size>]"<<endl
+	  << "   [-L]"
 	  << " [-AIC]"
-	  << " [-BIC]"
-	  << " [-JNSQ <model_hmm> <viterbi_hmm> etat_hmm]"				 
-	  << " [-l <sequence_file_l>]"
+	  << " [-BIC]"<<endl
+	  << "   [-l <sequence_file_l>]"
 	  << " [-aic <sequence_file_aic>]"
-	  << " [-bic <sequence_file_bic>]"
-	  << " [-law]"
-	  << " [-slaw <in>0> <out>0>]"
+	  << " [-bic <sequence_file_bic>]"<<endl
+	  << "   [-law]"
+	  << " [-slaw <in_l>=0> <out_l>=0>]"<<endl
+	  << "   [-dist]"
+	  << " [-sdist <in_d>=0> <out_d>=0>]"<<endl
+	  << "   [-pi]"
+	  << " [-simu <nb_simu>0>]"
+	  << " [-R <s1R>0> <in_R>=0> <out_R>=0>]"
+	  << " [-A <s1A>0> <in_A>=0> <out_A>=0>]"
+	  << " [-M <s1M>0> <in_M>=0> <out_M>=0>]"
+	  << " [-lb <s1lb>0> <in_lb>=0> <out_lb>=0>]"
+	  << " [-r <s1r>0> <in_r>=0> <out_r>=0>]"
 	  << " [-nv]"
-	  << " [-pi]"
-	  << " [-simu]"
-	  << " [-cf]"
-	  << " [-h]\x1b[000m" 
+	  << " [-h]"
 	  <<endl<<endl;
       
-      cout<<"Use 2:\x1b[001m DRIMM"
-	  << " -model <model_file>"<<endl
-	  << " -fa <alphabet_file>"<<endl
-	  << " [-l <sequence_file_l>]"
+      cout<<"Use 2: DRIMM"
+	  << "   -cf <model_file>"
+	  << " -a <alphabet_file>"
+	  << " -out <basename>"<<endl
+	  << "   [-l <sequence_file_l>]"
 	  << " [-aic <sequence_file_aic>]"
-	  << " [-bic <sequence_file_bic>]"
-	  << " [-law]"
-	  << " [-slaw <in>0> <out>0>]"
+	  << " [-bic <sequence_file_bic>]"<<endl
+	  << "   [-law]"
+	  << " [-slaw <in_l>=0> <out_l>=0>]"<<endl
+	  << "   [-dist]"
+	  << " [-sdist <in_d>=0> <out_d>=0>]"<<endl
+	  << "   [-pi]"
+	  << " [-simu <nb_simu>0>]"
+	  << " [-R <s1R>0> <in_R>=0> <out_R>=0>]"
+	  << " [-A <s1A>0> <in_A>=0> <out_A>=0>]"
+	  << " [-M <s1M>0> <in_M>=0> <out_M>=0>]"
+	  << " [-lb <s1lb>0> <in_lb>=0> <out_lb>=0>]"
+	  << " [-r <s1r>0> <in_r>=0> <out_r>=0>]"
 	  << " [-nv]"
-	  << " [-pi]"
-	  << " [-simu]"
-	  << " [-cf]"
-	  << " [-h]\x1b[000m" 
+	  << " [-h]"
 	  <<endl<<endl;
 
 
@@ -423,153 +855,238 @@ int main(int argc, char *argv[])
       cout<<" Drifting Markov Models (DMM)"<<endl; 
       cout<<endl<<endl;
       
-      cout<<"\x1b[001mThere is two ways to use the program :\x1b[000m"<<endl;
+      cout<<"There is two ways to use the program :"<<endl;
       cout<<"Use 1: DMM is estimated on a sequence"<<endl;
       cout<<"Use 2: DMM is given in a model file"<<endl<<endl;
 
       cout<< " -SpM                                         Estimation by splines M."<<endl;
       cout<< "                                              -N must be used."<<endl;
+      cout<< "                                              -n can not be used."<<endl;
       cout<< " -SpH                                         Estimation by splines H."<<endl;
-      cout<< "                                              -N must be used."<<endl;
+      cout<< "                                              -N and -Nar must be used."<<endl;
+      cout<< "                                              -n can not be used."<<endl;
       cout<< " -Spl                                         Estimation by splines."<<endl;
-      cout<< "                                              -N must be used."<<endl;
-      cout<< " -Poly                                        Estimation by polynom."<<endl;
-      cout<< " -fa <alphabet_file>                          A file describing the alphabet to use." <<endl;
-      cout<< " -fs <sequence_file>                          A file containing file of sequences."<<endl;
+      cout<< "                                              -N and -Nar must be used."<<endl;
+      cout<< "                                              -n can not be used."<<endl;
+      cout<< " -Poly                                        Estimation by polynom (stochastic matrices)."<<endl;
+      cout<< " -PolyM                                       Estimation by polynom (no stochastic matrices)."<<endl;
+      cout<< " -out <basename>                              Basename for all output files"<<endl;
+      cout<< "                                              Output 'basename.config_<num>.out' with -s."<<endl;
+      cout<< "                                              Output 'basename.config_sm.out' with -sm."<<endl;
+      cout<< "                                              Output 'basename.config_ss.out' with -ss."<<endl;
+      cout<< "                                              Output 'basename.config.out' with -cf."<<endl;
+      cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
+      cout<< "                                              These configuration files could be use as <model_file>." <<endl;
+      cout<< " -a <alphabet_file>                           A file describing the alphabet to use." <<endl;
+      cout<< " -s <sequence_file>                           A file containing file of sequences."<<endl;
       cout<< "                                              DMM is estimated on each sequence (Use 1)."<<endl;
-      cout<< " -fsm <sequence_mean_file>                    A file containing file of sequences."<<endl;
+      cout<< " -sm <sequence_mean_file>                     A file containing file of sequences."<<endl;
       cout<< "                                              DMM is estimated as a mean of DDM on each sequence (Use 1)."<<endl;
-      cout<< "                                              At least one of -fs or -fsm must be used"<<endl;
+      cout<< "                                              At least one of -s or -sm or -ss must be used"<<endl;
+      cout<< " -ss <sequence_sum_file>                      A file containing file of sequences."<<endl;
+      cout<< "                                              DMM is estimated over all the sequences (Use 1)."<<endl;
+      cout<< "                                              At least one of -s or -sm or -ss must be used"<<endl;
+      cout<< " -n <model_size>0> OR <model_size_file>       A model size OR a file containing a model size for each sequence"<<endl;
+      cout<< "                                              Must be used with -s, -sm or -ss."<<endl;
+      cout<< "                                              With s, model_size_file contain one model size by sequence"<<endl;
+      cout<< "                                              With sm, model_size_file contain nbs model sizes, "<<endl;
+      cout<< "                                              with nbs the number of sequences of <sequence_mean_file>"<<endl;
+      cout<< "                                              With ss, model_size_file can not be used "<<endl;
+      cout<< "                                              With -SpM, -SpH or -Spl, this option -n can not be used "<<endl;
       cout<< " -order <order>=0>                            Order of the DMM (Use 1)."<<endl;
       cout<< "                                              Order must be > 0 with -SpM or -SpH."<<endl;
       cout<< " -deg <degree>=0>                             Degree of the DMM (Use 1)."<<endl;
       cout<< "                                              Degree is useless with -SpH and -Spl. Degree is 3."<<endl;
       cout<< " -N <Number of segments>0>                    Number of segments in the case of estimation by splines."<<endl; 
-      cout<< " -model <model_file>                          DMM is given by the <model_file> (Use 2)."<<endl;
+      cout<< " -Nar <Number of ar>0>                        Number of aller retour with -Spl and -SpH."<<endl;     
+      cout<< " -cf <model_file>                             DMM is given by the <model_file> (Use 2)."<<endl;
+      cout<< "                                              Must be used with -Poly, -PolyM, -Spl, -SpM, or -SpH."<<endl;
       cout<< " -L                                           Compute the log-likelihood on the estimated sequences (Use 1)."<<endl;
-      cout<< "                                              Can not be used with -fsm"<<endl;
       cout<< " -AIC                                         Compute the AIC on the estimated sequences (Use 1)."<<endl;
-      cout<< "                                              Can not be used with -fsm"<<endl;
       cout<< " -BIC                                         Compute the BIC on the estimated sequences (Use 1)."<<endl;
-      cout<< "                                              Can not be used with -fsm"<<endl;
-      cout<< " -JNSQ <model_hmm> <viterbi_hmm> etat_hmm     Compute the JNSQ on the estimated sequences (Use 1)."<<endl;
-      cout<< "                                              Can not be used with -fsm"<<endl;
       cout<< " -l <sequence_file_l>                         Compute the log-likelihood on <sequence_file_l>."<<endl;
       cout<< " -aic <sequence_file_aic>                     Compute the aic on <sequence_file_aic>."<<endl;
       cout<< " -bic <sequence_file_bic>                     Compute the bic on <sequence_file_bic>."<<endl;
       cout<< " -law                                         Compute the stationary law of the DMM."<<endl;
-      cout<< "                                              trace_stat_<num>.out is an output containing the stationary law."<<endl;
+      cout<< "                                              basename.trace_stat_<num>.out is an output containing the stationary law."<<endl;
       cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
-      cout<< " -slaw <in>0> <out>0>                         Compute the stationary law of the DMM between <in> and <out>."<<endl;
-      cout<< "                                              trace_stat_segment_<num>.out is an output containing the stationary law."<<endl;
+      cout<< " -slaw <in_l>=0> <out_l>=0>                   Compute the stationary law of the DMM between <in_l> and <out_l>."<<endl;
+      cout<< "                                              basename.trace_stat_<num>_<in_l>_<out_l>.out is an output containing the stationary law."<<endl;
       cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
       cout<< " -dist                                        Compute distributions of the DMM."<<endl;
-      cout<< "                                              trace_dist_<num>.out is an output containing the distributions."<<endl;
+      cout<< "                                              basename.trace_dist_<num>.out is an output containing the distributions."<<endl;
       cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
-      cout<< " -sdist <in>0> <out>0>                        Compute the distribution of the DMM between <in> and <out>."<<endl;
-      cout<< "                                              trace_dist_segment_<num>.out is an output containing the distributions."<<endl;
+      cout<< " -sdist <in_d>=0> <out_d>=0>                  Compute the distribution of the DMM between <in_d> and <out_d>."<<endl;
+      cout<< "                                              basename.trace_dist_<num>_<in_l>_<out_l>.out is an output containing the distributions."<<endl;
       cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
       cout<< " -nv                                          Mode 'not verbose'."<<endl;
-      cout<< " -pi                                          Return files 'Pit_<num>.out' or 'Pit_sm.out' or 'Pit.out'"<<endl; 
+      cout<< " -pi                                          Return files 'basename.Pit_<num>.out' or 'basename.Pit_sm.out'"<<endl;
+      cout<< "                                              or 'basename.Pit.out' or 'basename.Pit_ss.out'"<<endl; 
       cout<< "                                              containing the matrix Pi_t for all t."<<endl;
       cout<< "                                              <num> is an integer designing the number of the sequence."<<endl; 
-      cout<< " -simu                                        Return files 'simulation_<num>.out' or 'simulation_sm.out' or 'simulation.out'"<<endl; 
-      cout<< "                                              containing a sequence simulated by the DMM "<<endl;
+      cout<< " -simu  <nb_simu>0>                           Return files 'basename.simulation_<num>.out' or 'basename.simulation_sm.out'"<<endl;
+      cout<< "                                              or 'basename.simulation_ss.out' or 'basename.simulation.out'"<<endl; 
+      cout<< "                                              containing nb_simu sequences simulated by the DMM "<<endl;
       cout<< "                                              <num> is an integer designing the number of the sequence."<<endl; 
-      cout<< " -cf                                          Output 'config_<num>.out' and 'result_<num>.out' with -fs."<<endl;
-      cout<< "                                              Output 'config_sm.out' and 'result_sm.out' with -fsm."<<endl;
-      cout<< "                                              Output 'config.out' and 'result.out' with -model."<<endl;
+      cout<< " -R <s1R>0> <in_R>=0> <out_R>=0>              Compute the reliability between <in_R> and <out_R>"<<endl;
+      cout<< "                                              basename.trace_R_<num>_<in_R>_<out_R>.out is an output containing the reliability."<<endl;
       cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
-      cout<< "                                              Configuration files could be use as <model_file>." <<endl;
+      cout<< " -A <s1M>0> <in_A>=0> <out_A>=0>              Compute the pointwise availability between <in_A> and <out_A>"<<endl;
+      cout<< "                                              basename.trace_A_<num>_<in_A>_<out_A>.out is an output containing the availability."<<endl;
+      cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
+      cout<< " -M <s1M>0> <in_M>=0> <out_M>=0>              Compute the maintainability between <in_M> and <out_M>"<<endl;
+      cout<< "                                              basename.trace_M_<num>_<in_M>_<out_M>.out is an output containing the maintainability."<<endl;
+      cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
+      cout<< " -lb <s1lb>0> <in_lb>=0> <out_lb>=0>          Compute the BMP-failure rate between <in_lb> and <out_lb>"<<endl;
+      cout<< "                                              basename.trace_lb_<num>_<in_lb>_<out_lb>.out is an output containing the BMP-failure rate."<<endl;
+      cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
+      cout<< " -r <s1r>0> <in_r>=0> <out_r>=0>              Compute the RG-failure rate between <in_r> and <out_r>"<<endl;
+      cout<< "                                              basename.trace_r_<num>_<in_r>_<out_r>.out is an output containing the RG-failure rate."<<endl;
+      cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
+      cout<< "                                              s1R, s1M, s1A, s1lb and s1r have to be lesser than alphabet size"<<endl;
       cout<< " -h                                           Print this help." <<endl;
       cout<<endl<<endl;
       return 1;
     }
 
-
-
-
-
-  //To do nothing
-  if(NU==1)
-    {
-      int error=0;
-      if(alphabet_file==NULL)
-	{
-	  cerr<<" -fa <alphabet_file> ?"<<endl;
-	  error=1;
-	}
-      if((sequence_file==NULL)&&(sequence_mean_file==NULL))	      
-	{
-	  cerr<<" -fs <sequence_file> ? -fsm <sequence_mean_file> ?"<<endl;
-	  error=1;
-	}
-      if(error==1)
-	{
-	  cerr<<"DRIMM -h for help."<<endl;
-	  return 1;
-	}
-      const SequenceSet seq(sequence_file, alphabet_file, order);  
-      int i,j;
-      int nbs=seq.tell_nb_sequence();
-      for(j=0;j<nbs;j++)
-	{	      	      
-	  cout<<"==============="<<endl;
-	  cout<<"Sequence = "<<seq(j).tell_seq_name()<<endl;
-	  cout<<"Sequence size = "<<seq(j).tell_length()<<endl;
-	} 
-      return 1;
-    }
-
-  // Parameters checking
-  int error =0;
-  if  ((JNSQ==1) && ((model_hmm==NULL)||(viterbi_hmm==NULL)||(etat_hmm==0)))
-    {
-      cerr <<" -JNSQ <model_hmm> <viterbi_hmm> etat_hmm ?"<<endl;
-      error=1;
-    } 
-
+  
   //Use 2 (Configuration file)
   if (model==1)
     {
-      if((Ns=1)||(ord==1)||(deg==1))
-	{ 
-	  cerr<<" You use a model. Do not use -N or -order or -deg. That is given in model file."<<endl;
-	  error=1;
-	}
       if (model_file==NULL)
 	{
-	  cerr<<" -model <model_file> ?"<<endl;
+	  cerr<<" Argument is missing : -cf <model_file> ?"<<endl;
+	  error=1;
+	}
+      if (output_file==NULL)
+	{
+	  cerr<<" Argument is missing : -out <basename> ?"<<endl;
 	  error=1;
 	}
       if (alphabet_file==NULL)
 	{
-	  cerr<<" -fa <alphabet_file> ?"<<endl;
+	  cerr<<" Argument is missing : -a <alphabet_file> ?"<<endl;
 	  error=1;
 	}
-      if ((slaw==1)&&((in==0)||(out==0)))
-	{
-	  cerr<<" -slaw <in>0> <out>0> ?"<<endl;
+      // if((SpM==0)&&(SpH==0)&&(Spl==0)&&(Poly==0)&&(PolyM==0))
+      //  	{
+      //  	  cerr<<" Argument is missing : -SpM? -SpH? -Spl? -Poly? -PolyM?"<<endl;
+      //  	  error=1;
+      // 	}
+      // if (SpM+SpH+Spl+Poly+PolyM>1)
+      // 	{
+      // 	  cerr<<" You have to use ONE and only ONE of these: -SpM or -SpH or -Spl or -Poly or -PolyM."<<endl;
+      // 	  error=1;
+      // 	}
+      if (SpM+SpH+Spl+Poly+PolyM>0)
+       	{
+       	  cerr<<" You do not have to use one of these : -SpM or -SpH or -Spl or -Poly or -PolyM."<<endl;
+       	  cerr<<" Already defined in configuration file."<<endl;
+       	 error=1;
+       	}
+      if(ns==1)
+	{ 
+	  cerr<<" You use a model. Do not use -n. That is given in model file."<<endl;
 	  error=1;
 	}
-      if ((sdist==1)&&((in==0)||(out==0)))
+      if(Ns==1)
+	{ 
+	  cerr<<" You use a model. Do not use -N. That is given in model file."<<endl;
+	  error=1;
+	}
+      if(ord==1)
+	{ 
+	  cerr<<" You use a model. Do not use -order. That is given in model file."<<endl;
+	  error=1;
+	}
+      if(deg==1)
+	{ 
+	  cerr<<" You use a model. Do not use -deg. That is given in model file."<<endl;
+	  error=1;
+	}
+     if ((slaw==1)&&((in_l<0)||(out_l<0)))
 	{
-	  cerr<<" -sdist <in>0> <out>0> ?"<<endl;
+	  cerr<<" Argument is bad defined : -slaw <in_l>=0> <out_l>=0> ?"<<endl;
+	  error=1;
+	}
+     if ((slaw==1)&&(in_l>0)&&(out_l>0)&&(in_l>out_l))
+	{
+	  cerr<<" Argument is bad defined : -slaw <in_l>=0> <out_l>=0> with in_l <= out_l ?"<<endl;
+	  error=1;
+	}
+      if ((sdist==1)&&((in_d==-1)||(out_d==-1)))
+	{
+	  cerr<<" Argument is bad defined : -sdist <in_d>=0> <out_d>=0> ?"<<endl;
+	  error=1;
+	}
+     if ((sdist==1)&&(in_d>0)&&(out_d>0)&&(in_d>out_d))
+	{
+	  cerr<<" Argument is bad defined : -sdist <in_d>=0> <out_d>=0> with in_d <= out_d ?"<<endl;
+	  error=1;
+	}
+     if ((R==1)&&((in_R==-1)||(out_R==-1)||(s1R==0)))
+	{
+	  cerr<<" Argument is bad defined : -R <s1R>0> <in_R>=0> <out_R>=0> ?"<<endl;
+	  error=1;
+	}
+     if ((R==1)&&(in_R>0)&&(out_R>0)&&(in_R>out_R))
+	{
+	  cerr<<" Argument is bad defined : -R <in_d>=0> <out_R>=0> with in_R <= out_R ?"<<endl;
+	  error=1;
+	}
+     if ((A==1)&&((in_A==-1)||(out_A==-1)||(s1A==0)))
+	{
+	  cerr<<" Argument is bad defined : -A <s1A>0> <in_A>=0> <out_A>=0> ?"<<endl;
+	  error=1;
+	}
+      if ((A==1)&&(in_A>0)&&(out_A>0)&&(in_A>out_A))
+	{
+	  cerr<<" Argument is bad defined : -A <in_d>=0> <out_A>=0> with in_A <= out_A ?"<<endl;
+	  error=1;
+	}
+      if ((M==1)&&((in_M==-1)||(out_M==-1)||(s1M==0)))
+	{
+	  cerr<<" Argument is bad defined : -M <s1M>0> <in_M>=0> <out_M>=0> ?"<<endl;
+	  error=1;
+	}
+      if ((M==1)&&(in_M>0)&&(out_M>0)&&(in_M>out_M))
+	{
+	  cerr<<" Argument is bad defined : -M <in_d>=0> <out_M>=0> with in_M <= out_M ?"<<endl;
+	  error=1;
+	}
+      if ((lb==1)&&((in_lb==-1)||(out_lb==-1)||(s1lb==0)))
+	{
+	  cerr<<" Argument is bad defined : -lb <s1lb>0> <in_lb>=0> <out_lb>=0> ?"<<endl;
+	  error=1;
+	}
+      if ((lb==1)&&(in_lb>0)&&(out_lb>0)&&(in_lb>out_lb))
+	{
+	  cerr<<" Argument is bad defined : -lb <in_d>=0> <out_lb>=0> with in_lb <= out_lb ?"<<endl;
+	  error=1;
+	}
+      if ((r==1)&&((in_r==-1)||(out_r==-1)||(s1r==0)))
+	{
+	  cerr<<" Argument is bad defined : -r <s1r>0> <in_r>=0> <out_r>=0> ?"<<endl;
+	  error=1;
+	}
+      if ((r==1)&&(in_r>0)&&(out_r>0)&&(in_r>out_r))
+	{
+	  cerr<<" Argument is bad defined : -r <in_d>=0> <out_r>=0> with in_r <= out_r ?"<<endl;
 	  error=1;
 	}
       if((sequence_file_l==NULL)&&(l==1))
 	{
-	  cerr<<" -l <sequence_file_l> ?"<<endl;
+	  cerr<<" Argument is missing : -l <sequence_file_l> ?"<<endl;
 	  error=1;
 	}
       if((sequence_file_aic==NULL)&&(aic==1))
 	{
-	  cerr<<" -aic <sequence_file_aic> ?"<<endl;
+	  cerr<<" Argument is missing : -aic <sequence_file_aic> ?"<<endl;
 	  error=1;
 	}
       if((sequence_file_bic==NULL)&&(bic==1))
 	{
-	  cerr<<" -bic <sequence_file_bic> ?"<<endl;
+	  cerr<<" Argument is missing : -bic <sequence_file_bic> ?"<<endl;
 	  error=1;
 	}
       if (L==1)
@@ -587,78 +1104,92 @@ int main(int argc, char *argv[])
 	  cerr<<" You use a model and not a sequence. Use -bic <sequence_file_bic>. "<<endl;
 	  error=1;
 	}
-      if (JNSQ==1)
+     if (sequence_file!=NULL)
 	{
-	  cerr<<" You use a model and not a sequence.";
-	  cerr<<endl;
-	  error=1;
-	}
-      if (sequence_file!=NULL)
-	{
-	  cerr<<" You use a model and not a sequence. Do not use -fs <sequence_file>."<<endl; 
+	  cerr<<" You use a model and not a sequence. Do not use -s <sequence_file>."<<endl; 
 	  error=1;
 	}
       if (sequence_mean_file!=NULL)
 	{
-	  cerr<<" You use a model and not a sequence. Do not use -fsm <sequence_mean_file>."<<endl; 
+	  cerr<<" You use a model and not a sequence. Do not use -sm <sequence_mean_file>."<<endl; 
 	  error=1;
 	}
-    }
+      if (sequence_sum_file!=NULL)
+	{
+	  cerr<<" You use a model and not a sequence. Do not use -ss <sequence_sum_file>."<<endl; 
+	  error=1;
+	}
+       if ((simu==1) && (nb_simu <=0) )
+	{
+	  cerr<<" Argument is bad defined : -simu <nb_simu>0> ?"<<endl;	
+	  error=1;
+	}
+   }
 
   //Use 1 (Estimation of a DMM)
   if (model==0)
     {     
-      if((SpM==0)&&(SpH==0)&&(Spl==0)&&(Poly==0))
+      if((SpM==0)&&(SpH==0)&&(Spl==0)&&(Poly==0)&&(PolyM==0))
 	{
-	  cerr<<" -SpM? -SpH? -Spl -Poly?"<<endl;
+	  cerr<<" Argument is missing : -SpM? -SpH? -Spl? -Poly? -PolyM?"<<endl;
 	  error=1;
 	}
-      if (SpM+SpH+Spl+Poly>1)
+      if (SpM+SpH+Spl+Poly+PolyM>1)
 	{
-	  cerr<<" You have to use ONE and only ONE of these: -SpM or -SpH or -Spl or -Poly."<<endl;
+	  cerr<<" You have to use ONE and only ONE of these: -SpM or -SpH or -Spl or -Poly or -PolyM."<<endl;
 	  error=1;
 	}
-      if(((SpM==1)||(SpH==1)||(Spl==1))&&(N<=0))
+      if(((SpM==1)||(SpH==1)||(Spl==1))&&(ns==1))
 	{
-	  cerr<<" -N <Number of segments>0>?"<<endl;
+	  cerr<<" Option -n can not be used with  -SpM, -SpH, or -Spl."<<endl;
+	  error=1;
+	} 
+      if(((SpM==1)||(SpH==1)||(Spl==1))&&(N<=1))
+	{
+	  cerr<<" Argument is missing : -N <Number of segments>1>?"<<endl;
+	  error=1;
+	} 
+      if(((Spl==1)||(SpH==1))&&(Nars<1))
+	{
+	  cerr<<" Argument is missing : -Nar <Number of aller retour>0>?"<<endl;
 	  error=1;
 	}
-      if((Poly==1)&&(Ns==1))
+      if(((Poly==1)||(PolyM==1)||(SpM==1))&&(Nars==1))
 	{
-	  cerr<<" You use Polynomial. -N is useless."<<endl;
+	  cerr<<" You use Polynomial Polynomial_M or Splines_M. -Nar is useless."<<endl;
+	  error=1;
+	} 
+      if(((Poly==1)||(PolyM==1))&&(Ns==1))
+	{
+	  cerr<<" You use Polynomial or Polynomial_M. -N is useless."<<endl;
+	  error=1;
+	}
+      if (output_file==NULL)
+	{
+	  cerr<<" Argument is missing : -out <basename> ?"<<endl;
 	  error=1;
 	}
       if (alphabet_file==NULL)
 	{
-	  cerr<<" -fa <alphabet_file> ?"<<endl;
+	  cerr<<" Argument is missing : -a <alphabet_file> ?"<<endl;
 	  error=1;
 	}
-      if ((sequence_file==NULL)&&(sequence_mean_file==NULL))
+      if ((sequence_file==NULL)&&(sequence_mean_file==NULL)&&(sequence_sum_file==NULL))
 	{
-	  cerr<<" -fs <sequence_file> ? -fsm <sequence_mean_file> ?"<<endl;
+	  cerr<<" Argument is missing : -s <sequence_file> ? -sm <sequence_mean_file> ? -ss <sequence_sum_file> ?"<<endl;
 	  error=1;
 	}    
       if (order<0)
 	{
-	  cerr<<" -order <order>=0> ?"<<endl;	
+	  cerr<<" Argument is bad defined : -order <order>=0> ?"<<endl;	
 	  error=1;
 	}
-      if ((order==0)&&((SpM==1)||(SpH==1)||(Spl==1)))
+      if (((SpM==1)||(Poly==1)||(PolyM==1))&&(degree<0))
 	{
-	  cerr<<" -order <order>0> ?"<<endl;
-	  error=1;
-	}
-      if (((SpM==1)||(Poly==1))&&(degree<0))
-	{
-	  cerr<<" -deg <degree>=0> ?"<<endl;
+	  cerr<<" Argument is bad defined : -deg <degree>=0> ?"<<endl;
 	  error=1;
 	}        
-      if (((Spl==1)||(SpH==1))&&(deg==1))
-	{
-	  cerr<<" -deg <degree>=0> ?"<<endl;
-	  error=1;
-	}   
-      if ((Spl==1)&&(deg==1))
+     if ((Spl==1)&&(deg==1))
 	{
 	  cerr<<" You use Splines. -deg is useless. By default, degree is 3."<<endl;
 	  error=1;
@@ -670,59 +1201,120 @@ int main(int argc, char *argv[])
 	}   
       if((degree==0)&&(SpM==1))
 	{
-	  cerr<<" -deg <degree>0> ?"<<endl;
+	  cerr<<" Argument is bad defined : -deg <degree>0> ?"<<endl;
 	  error=1;
 	}   
-      if ((slaw==1)&&((in<0)||(out<=0)))
+      if ((slaw==1)&&((in_l<0)||(out_l<0)))
 	{
-	  cerr<<" -slaw <in>0> <out>0> ?"<<endl;
+	  cerr<<" Argument is bad defined : -slaw <in_l>=0> <out_l>=0> ?"<<endl;
 	  error=1;
 	}
-      if ((sdist==1)&&((in<0)||(out<=0)))
+      if ((slaw==1)&&(in_l>0)&&(out_l>0)&&(in_l>out_l))
 	{
-	  cerr<<" -sdist <in>0> <out>0> ?"<<endl;
+	  cerr<<" Argument is bad defined : -slaw <in_l>=0> <out_l>=0> with in_l <= out_l ?"<<endl;
+	  error=1;
+	}
+      if ((sdist==1)&&((in_d==-1)||(out_d==-1)))
+	{
+	  cerr<<" Argument is bad defined : -sdist <in_d>=0> <out_d>=0> ?"<<endl;
+	  error=1;
+	}
+      if ((sdist==1)&&(in_d>0)&&(out_d>0)&&(in_d>out_d))
+	{
+	  cerr<<" Argument is bad defined : -sdist <in_d>=0> <out_d>=0> with in_d <= out_d ?"<<endl;
+	  error=1;
+	}
+      if ((R==1)&&((in_R==-1)||(out_R==-1)||(s1R==0)))
+	{
+	  cerr<<" Argument is bad defined : -R <s1R>0> <in_R>=0> <out_R>=0> ?"<<endl;
+	  error=1;
+	}
+      if ((R==1)&&(in_R>0)&&(out_R>0)&&(in_R>out_R))
+	{
+	  cerr<<" Argument is bad defined : -R <in_d>=0> <out_R>=0> with in_R <= out_R ?"<<endl;
+	  error=1;
+	}
+      if ((A==1)&&((in_A==-1)||(out_A==-1)||(s1A==0)))
+	{
+	  cerr<<" Argument is bad defined : -A <s1A>0> <in_A>=0> <out_A>=0> ?"<<endl;
+	  error=1;
+	}
+      if ((A==1)&&(in_A>0)&&(out_A>0)&&(in_A>out_A))
+	{
+	  cerr<<" Argument is bad defined : -A <in_d>=0> <out_A>=0> with in_A <= out_A ?"<<endl;
+	  error=1;
+	}
+      if ((M==1)&&((in_M==-1)||(out_M==-1)||(s1M==0)))
+	{
+	  cerr<<" Argument is bad defined : -M <s1M>0> <in_M>=0> <out_M>=0> ?"<<endl;
+	  error=1;
+	}
+      if ((M==1)&&(in_M>0)&&(out_M>0)&&(in_M>out_M))
+	{
+	  cerr<<" Argument is bad defined : -M <in_d>=0> <out_M>=0> with in_M <= out_M ?"<<endl;
+	  error=1;
+	}
+      if ((lb==1)&&((in_lb==-1)||(out_lb==-1)||(s1lb==0)))
+	{
+	  cerr<<" Argument is bad defined : -lb <s1lb>0> <in_lb>=0> <out_lb>=0> ?"<<endl;
+	  error=1;
+	}
+      if ((lb==1)&&(in_lb>0)&&(out_lb>0)&&(in_lb>out_lb))
+	{
+	  cerr<<" Argument is bad defined : -lb <in_d>=0> <out_lb>=0> with in_lb <= out_lb ?"<<endl;
+	  error=1;
+	}
+      if ((r==1)&&((in_r==-1)||(out_r==-1)||(s1r==0)))
+	{
+	  cerr<<" Argument is bad defined : -r <s1r>0> <in_r>=0> <out_r>=0> ?"<<endl;
+	  error=1;
+	}
+      if ((r==1)&&(in_r>0)&&(out_r>0)&&(in_r>out_r))
+	{
+	  cerr<<" Argument is bad defined : -r <in_d>=0> <out_r>=0> with in_r <= out_r ?"<<endl;
+	  error=1;
+	}
+      if((model_size==0)&&(model_size_file==NULL)&&(ns==1))
+	{
+	  cerr<<" Argument is missing : -n <model_size_file> ?"<<endl;
+	  error=1;
+	}
+      if((model_size==0)&&(fss==1)&&(ns==1))
+	{
+	  cerr<<" Argument is bad defined : -n <model_size>0> ?"<<endl;
+	  cerr<<" With -ss option,  -n <model_size_file> can not be used."<<endl;
+	  error=1;
+	}
+      if((ns==1)&&(model_size<=0)&&(model_size_file==NULL))
+	{
+	  cerr<<" Argument is bad defined : -n <model_size>0> ?"<<endl;
 	  error=1;
 	}
       if((sequence_file_l==NULL)&&(l==1))
 	{
-	  cerr<<" -l <sequence_file_l> ?"<<endl;
+	  cerr<<" Argument is missing : -l <sequence_file_l> ?"<<endl;
 	  error=1;
 	}
       if((sequence_file_aic==NULL)&&(aic==1))
 	{
-	  cerr<<" -aic <sequence_file_aic> ?"<<endl;
+	  cerr<<" Argument is missing : -aic <sequence_file_aic> ?"<<endl;
 	  error=1;
 	}
       if((sequence_file_bic==NULL)&&(bic==1))
 	{
-	  cerr<<" -bic <sequence_file_bic> ?"<<endl;
+	  cerr<<" Argument is missing : -bic <sequence_file_bic> ?"<<endl;
 	  error=1;
 	}      
-      if ((L==1)&&(fsm==1))
+      if ((simu==1) && (nb_simu <=0) )
 	{
-	  cerr<<" You use a mean model and not a sequence. Use -l <sequence_file_l>. "<<endl;
+	  cerr<<" Argument is bad defined : -simu <nb_simu>0> ?"<<endl;	
 	  error=1;
 	}
-      if ((AIC==1)&&(fsm==1))
-	{
-	  cerr<<" You use a mean model and not a sequence. Use -aic <sequence_file_aic>. "<<endl;
-	  error=1;
-	}
-      if ((BIC==1)&&(fsm==1))
-	{
-	  cerr<<" You use a mean model and not a sequence. Use -bic <sequence_file_bic>. "<<endl;
-	  error=1;
-	}
-      if ((JNSQ==1)&&(fsm==1))
-	{
-	  cerr<<" You use a mean model and not a sequence.";
-	  cerr<<endl;
-	  error=1;
-	}   
+    
     }
   if (error==1)
     {
-      cerr<<"DRIMM -h for help."<<endl;
+      cerr<<" DRIMM -h for help."<<endl;
       return 1;
     }
 
@@ -731,21 +1323,76 @@ int main(int argc, char *argv[])
   //=========//
   
   Translator alpha(alphabet_file);
+  short alphabet_size = alpha.tell_alphabet_size();
  
   //=========================
-  // Sans model_file
+  // Without model_file
   //=========================
   if(model==0)
-    {
+    {  	
+    	       
+      // Initialization of model sizes
+      if(ns==1)
+	{ 
+	  if(model_size_file==NULL)
+	    {
+	      n = new long [1];
+	      n[0] = model_size;
+	    }
+	  else
+	    {
+	      i=0;	 
+	      ifstream msf(model_size_file);
+	      while(!msf.eof())
+		{
+		  msf>>z;
+		  i++;
+		  cout<<endl<<i<<endl;
+		}
+	      msf.close();
+	      n = new long [i];
+	      i=0;	      
+	      ifstream msf2(model_size_file);
+	      while(!msf2.eof())
+		{
+		  msf2>>n[i];
+		  i++;
+		}
+	      msf2.close();	      
+	    }
+	}
       //=======================================
       // No mean in sequences of sequence_file
       //=======================================
-      if(fsm==0)
+      if(fs==1)
 	{
 	  const SequenceSet seq(sequence_file, alphabet_file, order);  
 	  int i,j,k;
 	  int nbs=seq.tell_nb_sequence();
-	  int nbs2;
+	  int nbs2; 
+	  if (ns == 1)
+	    {
+	      if (model_size_file!=NULL)
+		{
+		  // ATTENTION : VERIFIER NB SEQ (sequences_file) = NB TAILLES (model_size_file)
+		  // cout<<"Number of sequences and number of model sizes are different. "<<endl;
+		}
+	      else
+		{
+		  for(i=0;i<nbs;i++)
+		    {
+		      n[i] = model_size ; 
+		    }
+		}
+	    }
+	  else
+	    {
+	      n = new long [nbs];
+	      for(j=0;j<nbs;j++)
+		{
+		  n[j] = seq(j).tell_length() -1 ;
+		}
+	    }
 	  for(j=0;j<nbs;j++)
 	    {
 	      if(VERBOSE)
@@ -769,8 +1416,16 @@ int main(int argc, char *argv[])
 		  cout<<"}"<<endl;
 		  cout<<"Sequence = "<<seq(j).tell_seq_name()<<endl;
 		  cout<<"Sequence length = "<<seq(j).tell_length()<<endl;
+		  if(ns==1)
+		    {
+		      cout<<"Model size = "<<n[j]<<endl;	
+		    }
+		  else
+		    {
+		      cout<<"Model size = "<<seq(j).tell_length()-1<<endl;
+		    }
 		  cout<<"Order = "<<order<<endl;
-		  if ((SpM==1)||(Poly==1))
+		  if ((SpM==1)||(Poly==1)||(PolyM==1))
 		    {
 		      cout<<"Degree = "<<degree<<endl;
 		    }
@@ -780,40 +1435,92 @@ int main(int argc, char *argv[])
 		    }
 		  cout<<endl;
 		} 
-
 	      //========================================
 	      //Estimation of a DMM on sequence j
 	      //different methods
  	      Drifting_Markov * DMM;
-  	      if (Poly==1)
-  		{
-  		  DMM = new Polynomial(seq(j), degree, false, false); 	
-  		}
-  	      if (SpM==1)
-  		{
-  		  DMM = new Splines_M(seq(j),degree,N);	
-  		}
-  	      if (SpH==1)
-  		{
-		  DMM = new Splines_H(seq(j),N);
-  		} 
-  	      if (Spl==1)
-  		{
- 		  DMM = new Splines(seq(j),N);
-  		}
+	      if(ns==1)
+		{
+		  if (Poly==1)
+		    {
+		        DMM = new Polynomial(seq(j), degree, n[j]); 
+		     }
+		  if (PolyM==1)
+		    {
+		      DMM = new Polynomial_M(seq(j), degree, n[j]); 	
+		    }
+		  if (SpM==1)
+		    {
+		      DMM = new Splines_M(seq(j),degree,N, n[j]);	
+		    }
+		  if (SpH==1)
+		    {
+		      DMM = new Splines_H(seq(j),N,Nar, n[j]);
+		    } 
+		  if (Spl==1)
+		    {
+		      DMM = new Splines(seq(j),N,Nar, n[j]);
+		    }
+		}
+	      else
+		{
+   		  if (Poly==1)
+		    {
+		      DMM = new Polynomial(seq(j), degree); 	
+		    }
+		  if (PolyM==1)
+		    {
+		      DMM = new Polynomial_M(seq(j), degree); 	
+		    }
+		  if (SpM==1)
+		    {
+		      DMM = new Splines_M(seq(j),degree,N);	
+		    }
+		  if (SpH==1)
+		    {
+		      DMM = new Splines_H(seq(j),N,Nar);
+		    } 
+		  if (Spl==1)
+		    {
+		      DMM = new Splines(seq(j),N,Nar);
+		    }
+		}
 	      //========================================
 
 	      if (L==1)  
-		{	      
-		  cout<<"L ="<<setprecision(10)<<DMM->log_likelihood(seq(j))<<endl;
+		{ 
+		  cout<<seq(j).tell_length()<<endl;
+
+		  if (seq(j).tell_length() <= n[j] + 1)
+		    {		      
+		      cout<<"L ="<<setprecision(10)<<DMM->log_likelihood(seq(j))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No L : size of sequence "<<j<<" > model size"<<endl;
+		    } 
 		}
 	      if (AIC==1) 
 		{
-		  cout<<"AIC ="<<setprecision(10)<<DMM->AIC(seq(j))<<endl;
+		  if (seq(j).tell_length() <= n[j] + 1)
+		    {		      
+		      cout<<"AIC ="<<setprecision(10)<<DMM->AIC(seq(j))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No AIC : size of sequence "<<j<<" > model size"<<endl;
+		    } 
 		}
 	      if (BIC==1) 
 		{
-		  cout<<"BIC ="<<setprecision(10)<<DMM->BIC(seq(j))<<endl;
+		  if (seq(j).tell_length() <= n[j] + 1)
+		    {		      
+		      cout<<"BIC ="<<setprecision(10)<<DMM->BIC(seq(j))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No BIC : size of sequence "<<j<<" > model size"<<endl;
+		    } 
 		}
 	      if (l==1)   
 		{
@@ -821,9 +1528,17 @@ int main(int argc, char *argv[])
 		  nbs2=seq_l.tell_nb_sequence();
 		  for(k=0;k<nbs2;k++)
 		    {
-		      cout<<seq_l.tell_seq_name(k)<<" : ";
-		      cout<<"l ="<<setprecision(10)<<DMM->log_likelihood(seq_l(k))<<endl;
-		    }
+		      if (seq_l(k).tell_length() <= n[j] + 1)
+			{		      
+			  cout<<seq_l.tell_seq_name(k)<<" : ";
+			  cout<<"l ="<<setprecision(10)<<DMM->log_likelihood(seq_l(k))<<endl;
+			}
+		      else
+			{
+			  cout<<"No l : size of sequence "<<k<<" > model size"<<endl;
+			} 
+		      
+		    }		    
 		}
 	      if (aic==1) 
 		{
@@ -831,8 +1546,15 @@ int main(int argc, char *argv[])
 		  nbs2=seq_aic.tell_nb_sequence();
 		  for(k=0;k<nbs2;k++)
 		    {
-		      cout<<seq_aic.tell_seq_name(k)<<" : ";
-		      cout<<"aic ="<<setprecision(10)<<DMM->AIC(seq_aic(k))<<endl;
+		      if (seq_aic(k).tell_length() <= n[j] + 1)
+			{		      
+			  cout<<seq_aic.tell_seq_name(k)<<" : ";
+			  cout<<"aic ="<<setprecision(10)<<DMM->AIC(seq_aic(k))<<endl;
+			}
+		      else
+			{
+			  cout<<"No aic : size of sequence "<<k<<" > model size"<<endl;
+			} 
 		    }
 		}
 	      if (bic==1) 
@@ -841,137 +1563,577 @@ int main(int argc, char *argv[])
 		  nbs2=seq_bic.tell_nb_sequence();
 		  for(k=0;k<nbs2;k++)
 		    {
-		      cout<<seq_bic.tell_seq_name(k)<<" : ";
-		      cout<<"bic ="<<setprecision(10)<<DMM->BIC(seq_bic(k))<<endl;
+		      if (seq_bic(k).tell_length() <= n[j] + 1)
+			{		      
+			  cout<<seq_bic.tell_seq_name(k)<<" : ";
+			  cout<<"bic ="<<setprecision(10)<<DMM->BIC(seq_bic(k))<<endl;
+			}
+		      else
+			{
+			  cout<<"No bic : size of sequence "<<k<<" > model size"<<endl;
+			} 
 		    }
 		}
 	      if (law==1) 
 		{
-		  DMM->proba_stat_evol(j);
+		  DMM->proba_stat_evol(j,output_file);
 		} 
 	      if (dist==1) 
 		{
-		  DMM->distrib_evol(j);
+		  DMM->distrib_evol(j,output_file);
 		} 
 	      if (slaw==1) 
 		{
-		  if ((0<=in)&&(in<out)&&(out<seq(j).tell_length()))
+		  if ((0<=in_l)&&(in_l<out_l)&&(out_l<= n[j]))
 		    {
-		      DMM->proba_stat_evol(j,in,out);
+		      DMM->proba_stat_evol(j,in_l,out_l,output_file);
 		    } 
 		  else
 		    {
-		      cout<<"No stationary laws : in and/or out bad defined"<<endl;
+		      cout<<"No stationary laws : in_l and/or out_l bad defined"<<endl;
 		    }
 		}
 	      if (sdist==1) 
 		{
-		  if ((0<=in)&&(in<out)&&(out<seq(j).tell_length()))
+		  if ((0<=in_d)&&(in_d<out_d)&&(out_d<= n[j]))
 		    {
-		      DMM->distrib_evol(j,in,out);
+		      DMM->distrib_evol(j,in_d,out_d,output_file);
 		    } 
 		  else
 		    {
-		      cout<<"No distributions : in and/or out bad defined"<<endl;
+		      cout<<"No distributions : in_d and/or out_d bad defined"<<endl;
 		    }
 		}
-	      //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-	      //   NOT BEAUTIFUL! NOT VERY USEFUL!
-	      //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-	      if (JNSQ==1)
+	      if (R==1) 
 		{
-		  cout<<"JNSQ_DMM ="<<setprecision(10)<<DMM->JNSQ_DMM(seq(j))<<endl;
-		  cout<<"JNSQ_MM  ="<<setprecision(10)<<DMM->JNSQ_MM(seq(j))<<endl;
-		  cout<<"JNSQ_HMM  =";
-		  cout<<setprecision(10)<<DMM->JNSQ_HMM(seq(j), model_hmm, viterbi_hmm, order_hmm, etat_hmm);
-		  cout<<endl;	
+		  if ((0<=in_R)&&(in_R<=out_R)&&(out_R<=n[j])&&(s1R<=alphabet_size))
+		    {
+		      DMM->R(j,in_R,out_R,s1R,output_file);
+		    } 
+		  else
+		    {
+		      cout<<"No R : in_R and/or out_R and/or s1R bad defined"<<endl;
+		    } 
 		}
-	      //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++	    
+	      if (A==1) 
+		{
+		  if ((0<=in_A)&&(in_A<=out_A)&&(out_A<=n[j])&&(s1A<=alphabet_size))
+		    {
+		      DMM->A(j,in_A,out_A,s1A,output_file);
+		    } 
+		  else
+		    {
+		      cout<<"No A : in_A and/or out_A and/or s1A bad defined"<<endl;
+		    } 
+		}
+	      if (M==1) 
+		{
+		  if ((0<=in_M)&&(in_M<=out_M)&&(out_M<=n[j])&&(s1M<=alphabet_size))
+		    {
+		      DMM->M(j,in_M,out_M,s1M,output_file);
+		    } 
+		  else
+		    {
+		      cout<<"No M : in_M and/or out_M and/or s1M bad defined"<<endl;
+		    } 
+		}
+	      if (lb==1) 
+		{
+		  if ((0<=in_lb)&&(in_lb<=out_lb)&&(out_lb<=n[j])&&(s1lb<=alphabet_size))
+		    {
+		      DMM->lb(j,in_lb,out_lb,s1lb,output_file);
+		    } 
+		  else
+		    {
+		      cout<<"No lb : in_lb and/or out_lb and/or s1lb bad defined"<<endl;
+		    } 
+		}
+	      if (r==1) 
+		{
+		  if ((0<=in_r)&&(in_r<=out_r)&&(out_r<=n[j])&&(s1r<=alphabet_size))
+		    {
+		      DMM->r(j,in_r,out_r,s1r,output_file);
+		    } 
+		  else
+		    {
+		      cout<<"No r : in_r and/or out_r and/or s1r bad defined"<<endl;
+		    } 
+		}
 
-
-	      //Configuration files and result files
+	      //++++++++++++++++++++++++
+	      //Configuration files
 	      //Polynomial method = 0
 	      //Splines_M method = 1
 	      //Splines_H method = 2
 	      //Splines method = 3
-	     if (config==1)
-		{	
-		  //Configuration file	  
-		  ostringstream oss;
-		  oss<<"config_"<<j<<".out";
-		  const char * config=oss.str().c_str();
+	      //Polynomial_M method = 4
+	      
+	      ostringstream oss;
+	      oss << output_file <<".config_"<<j<<".out";
+	      
+	      string conf=oss.str(); 
+	      const char * config= conf.c_str();
 
-		  ofstream cf(config);
-		  DMM->config_file(cf);
-		  cf.close();
-		  cout<<"Output file: "<<"config_"<<j<<".out"<<endl;
+	      // const char * config = oss.str().c_str();
+	      ofstream cf(config);
+	      DMM->config_file(cf);
+	      cf.close(); 
 
-		  //Result file
-		  ostringstream oss2;
-		  oss2<<"result_"<<j<<".out";
-		  const char * result=oss2.str().c_str();
-		  ofstream rf(result);
-		  DMM->printinfo(seq(j),rf); 
-		  rf.close();
-		  cout<<"Output file: "<<"result_"<<j<<".out"<<endl;
-		} 
-	     
-	     //Transition matrix file
-	     if (PI==1)
-	       {
-		 ostringstream pits;
-		 pits<<"Pit_"<<j<<".out";
-		 const char * pitrans=pits.str().c_str();
+	      if(VERBOSE)
+		{
+		  cout<<"Output file: "<< output_file <<".config_"<<j<<".out"<<endl;
+		}
+	      //++++++++++++++++++++++++
 
-		 int compt;
-		 int len=DMM->length();
-		 ofstream pit(pitrans);
-		 int pas= len/10000 +1; //"+1" for sequence size smaller than 10000
-		 for(compt=0;compt<len;compt=compt+pas)
-		   {
-		     DMM->print_Pit((unsigned long)(compt), pit);
-		   }
-		 pit.close();
-		 cout<<"Output file: "<<"Pit_"<<j<<".out"<<endl;
-	       }
+	      //Transition matrix file
+	      if (PI==1)
+		{
+		  ostringstream pits;
+		  pits<< output_file <<".Pit_"<<j<<".out";
+		  
+		  string pitr= pits.str();
+		  const char * pitrans=pitr.c_str();
+
+		  int compt;
+		  int len=DMM->length()+1;
+		  ofstream pit(pitrans);
+		  int pas= len/10000 +1; //"+1" for sequence size smaller than 10000
+		  for(compt=0;compt<len;compt=compt+pas)
+		    {
+		      DMM->print_Pit((long)(compt), pit);
+		    }
+		  pit.close();
+		  if(VERBOSE)
+		    {
+		      cout<<"Output file: "<< output_file <<".Pit_"<<j<<".out"<<endl;		 
+		    }
+		}
 
 	      //Simulation files
 	      if (simu==1)
 		{ 
 		  ostringstream oss3;
-		  oss3<<"simulation_"<<j<<".out";
-		  const char * simul=oss3.str().c_str();
+		  oss3<< output_file <<".simulation_"<<j<<".out";
+		  string simu = oss3.str();
+		  const char * simul=simu.c_str();
 		  ofstream sim(simul);
-		  DMM->simulation(alphabet_file,sim);
+		  for (k=0;k<nb_simu;k++)
+		    {
+		      sim<<">simulation "<<k<<endl;
+		      DMM->simulation(alphabet_file,sim);
+		      sim<<endl;
+		    }
 		  sim.close(); 
-		  cout<<"Output file: "<<"simulation_"<<j<<".out"<<endl;
+		  if(VERBOSE)
+		    {
+		      cout<<"Output file: "<< output_file <<".simulation_"<<j<<".out"<<endl;
+		    }
 		}
 
 	      delete DMM;
 	    }
 	} 
+ 
       //=====================================
       // Mean in sequences of sequence_file
       //=====================================
-
-      else 
+      if (fsm==1)
 	{
 	  const SequenceSet seqset(sequence_mean_file, alphabet_file, order);  
-	  int i,j,k;
+	  int i,k;
 	  int nbs=seqset.tell_nb_sequence();
 	  int nbs2;
-
-	  //Checking sequence sizes
-	  int s=seqset(0).tell_length();
-	  int same=1;	 
-	  for(i=1;i<nbs;i++)
+	  if (ns == 1)
 	    {
-	      same+=(seqset(i).tell_length()==s);
+	      if (model_size_file!=NULL)
+		{
+		  // ATTENTION : VERIFIER NB SEQ (sequences_file) = NB TAILLES (model_size_file)
+		  // cout<<"Number of sequences and number of model sizes are different. "<<endl;
+		}
+	      else
+		{
+		  for(i=0;i<nbs;i++)
+		    {
+		      n[i] = model_size ; 
+		    }
+		}
 	    }
-	  if (same!=nbs)
+	  // //Checking sequence sizes
+	  // int s=seqset(0).tell_length();
+	  // int same=1;	 
+	  // for(i=1;i<nbs;i++)
+	  //   {
+	  //     same+=(seqset(i).tell_length()== (long)(s));
+	  //   }
+	  // if (same!=nbs)
+	  //   {
+	  //     cerr<<"Sequences of <sequence_mean_file> have not the same size."<<endl;
+	  //     return 1;
+	  //   }
+
+
+	  //========================================
+	  //Estimation of a DMM on all the sequence
+	  //different methods
+	  Drifting_Markov * DMM;
+	  if(ns==1)
 	    {
-	      cerr<<"Sequences of <sequence_mean_file> have not the same size."<<endl;
-	      return 1;
+	      if (Poly==1)
+		{
+		  DMM = new Polynomial(seqset, degree, n); 	
+		}
+	      if (PolyM==1)
+		{
+		  DMM = new Polynomial_M(seqset, degree, n); 	
+		}
+	      if (SpM==1)
+		{
+		  DMM = new Splines_M(seqset,degree,N, n);	
+		}
+	      if (SpH==1)
+		{
+		  DMM = new Splines_H(seqset,N,Nar, n);
+		} 
+	      if (Spl==1)
+		{
+		  DMM = new Splines(seqset,N,Nar, n);
+		}
+	    }
+	  else
+	    {
+	      if (Poly==1)
+		{
+		  DMM = new Polynomial(seqset, degree); 	
+		}
+	      if (PolyM==1)
+		{
+		  DMM = new Polynomial_M(seqset, degree); 	
+		}
+	      if (SpM==1)
+		{
+		  DMM = new Splines_M(seqset,degree,N);	
+		}
+	      if (SpH==1)
+		{
+		  DMM = new Splines_H(seqset,N,Nar);
+		} 
+	      if (Spl==1)
+		{
+		  DMM = new Splines(seqset,N,Nar);
+		}
+	    }
+	  //========================================
+	  
+	  if(VERBOSE)
+	    {
+	      cout<<endl;
+	      cout<<"***************"<<endl;
+	      cout<<"*    Data     *"<<endl;
+	      cout<<"***************"<<endl<<endl;
+	      cout<<"Alphabet = {"<<alpha.int_to_str(0);
+	      for(i=1;i<alpha.tell_alphabet_size();i++)
+		{
+		  cout<<","<<alpha.int_to_str(i);
+		}
+	      cout<<"}"<<endl;
+	      cout<<"Sequences = "<<sequence_mean_file<<endl;
+	      //cout<<"Sequences size = "<<seqset(0).tell_length()<<endl;
+	      cout<<"Model size = "<<DMM->length() <<endl;
+	      cout<<"Order = "<<order<<endl;
+	      if ((SpM==1)||(Poly==1)||(PolyM==1))
+		{
+		  cout<<"Degree = "<<degree<<endl;
+		}
+	      if ((SpH==1)||(Spl==1))
+		{
+		  cout<<"Degree = 3"<<endl;
+		}
+	      cout<<endl;
+	    }
+	  
+	  //========================================
+	  
+	  if (L==1)  
+	    {	   
+	      for(k=0;k<nbs;k++)
+		{
+		  if (seqset(k).tell_length() <= DMM->length()+1) 
+		    {		      
+		      cout<<seqset.tell_seq_name(k)<<" : ";
+		      cout<<"L ="<<setprecision(10)<<DMM->log_likelihood(seqset(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No L : size of sequence "<<k<<" > model size"<<endl;
+		    } 
+		}
+	    }
+	  
+	  
+	  if (AIC==1)  
+	    {	   
+	      for(k=0;k<nbs;k++)
+		{
+		  if (seqset(k).tell_length() <=  DMM->length() +1)
+		    {		      
+		      cout<<seqset.tell_seq_name(k)<<" : ";
+		      cout<<"AIC ="<<setprecision(10)<<DMM->AIC(seqset(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No AIC : size of sequence "<<k<<" > model size"<<endl;
+		    } 
+		}
+	    }
+	  
+	  if (BIC==1)  
+	    {	   
+	      for(k=0;k<nbs;k++)
+		{
+		  if (seqset(k).tell_length() <=  DMM->length() +1)
+		    {		      
+		      cout<<seqset.tell_seq_name(k)<<" : ";
+		      cout<<"BIC ="<<setprecision(10)<<DMM->BIC(seqset(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No BIC : size of sequence "<<k<<" > model size"<<endl;
+		    } 
+		}
+	    }
+
+	
+
+	  if (l==1)   
+	    {
+	      const SequenceSet seq_l(sequence_file_l, alphabet_file, order);  
+	      nbs2=seq_l.tell_nb_sequence();
+	      for(k=0;k<nbs2;k++)
+		{
+		  if (seq_l(k).tell_length() <=  DMM->length() +1)
+		    {		      
+		      cout<<seq_l.tell_seq_name(k)<<" : ";
+		      cout<<"l ="<<setprecision(10)<<DMM->log_likelihood(seq_l(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No l : size of sequence "<<k<<" > model size"<<endl;
+		    } 
+		}
+	    }
+	  if (aic==1) 
+	    {
+	      const SequenceSet seq_aic(sequence_file_aic, alphabet_file, order);  
+	      nbs2=seq_aic.tell_nb_sequence();
+	      for(k=0;k<nbs2;k++)
+		{
+		  if (seq_aic(k).tell_length() <=  DMM->length() +1)
+		    {		      
+		      cout<<seq_aic.tell_seq_name(k)<<" : ";
+		      cout<<"aic ="<<setprecision(10)<<DMM->AIC(seq_aic(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No aic : size of sequence "<<k<<" > model size"<<endl;
+		    } 
+		}
+	    }
+	  if (bic==1) 
+	    {
+	      const SequenceSet seq_bic(sequence_file_bic, alphabet_file, order);  
+	      nbs2=seq_bic.tell_nb_sequence();
+	      for(k=0;k<nbs2;k++)
+		{
+		  if (seq_bic(k).tell_length() <=  DMM->length() +1)
+		    {		      
+		      cout<<seq_bic.tell_seq_name(k)<<" : ";
+		      cout<<"bic ="<<setprecision(10)<<DMM->BIC(seq_bic(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No bic : size of sequence "<<k<<" > model size"<<endl;
+		    } 
+		}
+	    }
+	  if (law==1) 
+	    {
+	      DMM->proba_stat_evol(0,output_file);
+	    } 
+	  if (slaw==1) 
+	    {
+	      //  if ((0<=in)&&(in<out)&&(out<seqset(0).tell_length()))
+	      if ((0<=in_l)&&(in_l<out_l)&&(out_l<=DMM->length()))
+		{
+		  DMM->proba_stat_evol(0,in_l,out_l,output_file);
+		} 
+	      else
+		{
+		  cout<<"No stationary laws : in_l and/or out_l bad defined"<<endl;
+		}
+	    }
+	  if (dist==1) 
+	    {
+	      DMM->distrib_evol(0,output_file);
+	    } 
+	  if (sdist==1) 
+	    {
+	      //if ((0<=in)&&(in<out)&&(out<seqset(0).tell_length()))
+	      if ((0<=in_d)&&(in_d<out_d)&&(out_d<=DMM->length()))
+		{
+		  DMM->distrib_evol(0,in_d,out_d,output_file);
+		} 
+	      else
+		{
+		  cout<<"No distributions : in_d and/or out_d bad defined"<<endl;
+		}
+	    }	  
+	  if (R==1) 
+	    {
+	      if ((0<=in_R)&&(in_R<=out_R)&&(out_R<=DMM->length())&&(s1R<=alphabet_size))
+		{
+		  DMM->R(0,in_R,out_R,s1R,output_file);
+		} 
+	      else
+		{
+		  cout<<"No R : in_R and/or out_R and/or s1R bad defined"<<endl;
+		} 
+	    }
+	  if (A==1) 
+	    {
+	      if ((0<=in_A)&&(in_A<=out_A)&&(out_A<=DMM->length())&&(s1A<=alphabet_size))
+		{
+		  DMM->A(0,in_A,out_A,s1A,output_file);
+		} 
+	      else
+		{
+		  cout<<"No A : in_A and/or out_A and/or s1A bad defined"<<endl;
+		} 
+	    }
+	  if (M==1) 
+	    {
+	      if ((0<=in_M)&&(in_M<=out_M)&&(out_M<=DMM->length())&&(s1M<=alphabet_size))
+		{
+		  DMM->M(0,in_M,out_M,s1M,output_file);
+		} 
+	      else
+		{
+		  cout<<"No M : in_M and/or out_M and/or s1M bad defined"<<endl;
+		} 
+	    }
+	  if (lb==1) 
+	    {
+	      if ((0<=in_lb)&&(in_lb<=out_lb)&&(out_lb<=DMM->length())&&(s1lb<=alphabet_size))
+		{
+		  DMM->lb(0,in_lb,out_lb,s1lb,output_file);
+		} 
+	      else
+		{
+		  cout<<"No lb : in_lb and/or out_lb and/or s1lb bad defined"<<endl;
+		} 
+	    }
+	  if (r==1) 
+	    {
+	      if ((0<=in_r)&&(in_r<=out_r)&&(out_r<=DMM->length())&&(s1r<=alphabet_size))
+		{
+		  DMM->r(0,in_r,out_r,s1r,output_file);
+		} 
+	      else
+		{
+		  cout<<"No r : in_r and/or out_r and/or s1r bad defined"<<endl;
+		} 
+	    }
+	  
+	  //++++++++++++++++++++++++
+	  //Configuration file
+	  //Polynomial method = 0
+	  //Splines_M method = 1
+	  //Splines_H method = 2
+	  //Splines method = 3
+	  //Polynomial_M method = 4
+	  ostringstream oss;
+	  oss<< output_file <<".config_sm.out";
+	  string conf = oss.str();
+	  const char * config=conf.c_str();
+	  ofstream cf(config);
+	  DMM->config_file(cf);
+	  cf.close(); 
+	  if(VERBOSE)
+	    {	   
+	      cout<<"Output file: "<< output_file <<".config_sm.out"<<endl;
+	    }
+	  //++++++++++++++++++++++++
+
+	  //Transition matrix file
+	  if (PI==1)
+	    {
+	      ostringstream pits;
+	      pits<< output_file <<".Pit_sm.out";
+	      string pitr = pits.str();
+	      const char * pitrans=pitr.c_str();
+
+	      int compt;
+	      int len=DMM->length()+1;
+	      ofstream pit(pitrans);
+	      int pas= len/10000 +1; //"+1" for sequence size smaller than 10000
+	      for(compt=0;compt<len;compt=compt+pas)
+		{
+		  DMM->print_Pit((long)(compt), pit);
+		}
+	      pit.close();  
+	      if(VERBOSE)
+		{	    
+	      cout<<"Output file: "<< output_file <<".Pit_sm.out"<<endl;
+		}
+	    }
+	  
+	  //Simulation file
+	  if (simu==1)
+	    {
+	      ostringstream oss3;
+	      oss3<< output_file <<".simulation_sm.out";
+	      string simu = oss3.str();
+	      const char * simul=simu.c_str();
+	      ofstream sim(simul);
+	      for (k=0;k<nb_simu;k++)
+		{
+		  sim<<">simulation "<<k<<endl;
+		  DMM->simulation(alphabet_file,sim);
+		  sim<<endl;
+		}
+	      sim.close();  
+	      if(VERBOSE)
+		{
+		  cout<<"Output file: "<< output_file <<".simulation_sm.out"<<endl;
+		}
+	    }
+	}
+      //=====================================
+      // Sum in sequences of sequence_file
+      //=====================================
+      if (fss==1)
+	{
+	  const SequenceSet seqset(sequence_sum_file, alphabet_file, order);  
+	  int i,k;
+	  int nbs=seqset.tell_nb_sequence();
+	  int nbs2;
+	  if (ns == 1)
+	    {
+	      if (model_size_file!=NULL)
+		{
+		  // ATTENTION : NB TAILLES (model_size_file) == 1
+		  // cout<<"Number of model sizes is not equal to one. "<<endl;
+		  for(i=0;i<nbs;i++)
+		    {
+		      n[i] = model_size ; 
+		    }
+		}
+	      else
+		{
+		  for(i=0;i<nbs;i++)
+		    {
+		      n[i] = model_size ; 
+		    }
+		}
 	    }
 
 	  if(VERBOSE)
@@ -986,10 +2148,9 @@ int main(int argc, char *argv[])
 		  cout<<","<<alpha.int_to_str(i);
 		}
 	      cout<<"}"<<endl;
-	      cout<<"Sequences = "<<sequence_mean_file<<endl;
-	      cout<<"Sequences size = "<<seqset(0).tell_length()<<endl;
+	      cout<<"Sequences = "<<sequence_sum_file<<endl;
 	      cout<<"Order = "<<order<<endl;
-	      if ((SpM==1)||(Poly==1))
+	      if ((SpM==1)||(Poly==1)||(PolyM==1))
 		{
 		  cout<<"Degree = "<<degree<<endl;
 		}
@@ -1004,23 +2165,104 @@ int main(int argc, char *argv[])
 	  //Estimation of a DMM on all the sequence
 	  //different methods
 	  Drifting_Markov * DMM;
-	  if (Poly==1)
+	  if(ns==1)
 	    {
-	      DMM = new Polynomial(seqset, degree, false, false); 	
+	      if (Poly==1)
+		{
+		  DMM = new Polynomial(degree, seqset, n); 	
+		}
+	      if (PolyM==1)
+		{
+		  DMM = new Polynomial_M(degree, seqset, n); 	
+		}
+	      if (SpM==1)
+		{
+		  DMM = new Splines_M(degree,seqset,N, n);	
+		}
+	      if (SpH==1)
+		{
+		  DMM = new Splines_H(N,seqset,Nar, n);
+		} 
+	      if (Spl==1)
+		{
+		  DMM = new Splines(N,seqset,Nar, n);
+		}
 	    }
-	  if (SpM==1)
+	  else
 	    {
-	      DMM = new Splines_M(seqset,degree,N);	
-	    }
-	  if (SpH==1)
-	    {
-	      DMM = new Splines_H(seqset,N);
-	    } 
-	  if (Spl==1)
-	    {
-	      DMM = new Splines(seqset,N);
+	      if (Poly==1)
+		{
+		  DMM = new Polynomial(degree, seqset); 	
+		}
+	      if (PolyM==1)
+		{
+		  DMM = new Polynomial_M(degree, seqset); 	
+		}
+	      if (SpM==1)
+		{
+		  DMM = new Splines_M(degree, seqset ,N);	
+		}
+	      if (SpH==1)
+		{
+		  DMM = new Splines_H(N, seqset,Nar);
+		} 
+	      if (Spl==1)
+		{
+		  DMM = new Splines(N, seqset ,Nar);
+		}
 	    }
 	  //========================================
+
+	     
+	  if (L==1)  
+	    {	   
+	      for(k=0;k<nbs;k++)
+		{
+		  if (seqset(k).tell_length() <=  DMM->length()+1)
+		    {		      
+		      cout<<seqset.tell_seq_name(k)<<" : ";
+		      cout<<"L ="<<setprecision(10)<<DMM->log_likelihood(seqset(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No L : size of sequence "<<k<<" > model size"<<endl;
+		    } 
+		}
+	    }
+
+	  
+	  if (AIC==1)  
+	    {	   
+	      for(k=0;k<nbs;k++)
+		{
+		  if (seqset(k).tell_length() <=  DMM->length() +1)
+		    {		      
+		      cout<<seqset.tell_seq_name(k)<<" : ";
+		      cout<<"AIC ="<<setprecision(10)<<DMM->AIC(seqset(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No AIC : size of sequence "<<k<<" > model size"<<endl;
+		    } 
+		}
+	    }
+
+	  if (BIC==1)  
+	    {	   
+	      for(k=0;k<nbs;k++)
+		{
+		  if (seqset(k).tell_length() <=  DMM->length() +1)
+		    {		      
+		      cout<<seqset.tell_seq_name(k)<<" : ";
+		      cout<<"BIC ="<<setprecision(10)<<DMM->BIC(seqset(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No BIC : size of sequence "<<k<<" > model size"<<endl;
+		    } 
+		}
+	    }
+       
 
 	  if (l==1)   
 	    {
@@ -1028,8 +2270,15 @@ int main(int argc, char *argv[])
 	      nbs2=seq_l.tell_nb_sequence();
 	      for(k=0;k<nbs2;k++)
 		{
-		  cout<<seq_l.tell_seq_name(k)<<" : ";
-		  cout<<"l ="<<setprecision(10)<<DMM->log_likelihood(seq_l(k))<<endl;
+		  if (seq_l(k).tell_length() <=  DMM->length() +1)
+		    {		      
+		      cout<<seq_l.tell_seq_name(k)<<" : ";
+		      cout<<"l ="<<setprecision(10)<<DMM->log_likelihood(seq_l(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No l : size of sequence "<<k<<" > model size"<<endl;
+		    } 
 		}
 	    }
 	  if (aic==1) 
@@ -1038,8 +2287,15 @@ int main(int argc, char *argv[])
 	      nbs2=seq_aic.tell_nb_sequence();
 	      for(k=0;k<nbs2;k++)
 		{
-		  cout<<seq_aic.tell_seq_name(k)<<" : ";
-		  cout<<"aic ="<<setprecision(10)<<DMM->AIC(seq_aic(k))<<endl;
+		  if (seq_aic(k).tell_length() <=  DMM->length() +1)
+		    {		      
+		      cout<<seq_aic.tell_seq_name(k)<<" : ";
+		      cout<<"aic ="<<setprecision(10)<<DMM->AIC(seq_aic(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No aic : size of sequence "<<k<<" > model size"<<endl;
+		    } 
 		}
 	    }
 	  if (bic==1) 
@@ -1048,97 +2304,170 @@ int main(int argc, char *argv[])
 	      nbs2=seq_bic.tell_nb_sequence();
 	      for(k=0;k<nbs2;k++)
 		{
-		  cout<<seq_bic.tell_seq_name(k)<<" : ";
-		  cout<<"bic ="<<setprecision(10)<<DMM->BIC(seq_bic(k))<<endl;
+		  if (seq_bic(k).tell_length() <=  DMM->length() +1)
+		    {		      
+		      cout<<seq_bic.tell_seq_name(k)<<" : ";
+		      cout<<"bic ="<<setprecision(10)<<DMM->BIC(seq_bic(k))<<endl;
+		    }
+		  else
+		    {
+		      cout<<"No bic : size of sequence "<<k<<" > model size"<<endl;
+		    } 
 		}
 	    }
 	  if (law==1) 
 	    {
-	      DMM->proba_stat_evol(0);
+	      DMM->proba_stat_evol(0,output_file);
 	    } 
 	  if (slaw==1) 
 	    {
-	      if ((0<=in)&&(in<out)&&(out<seqset(0).tell_length()))
+	      //if ((0<=in)&&(in<out)&&(out<seqset(0).tell_length()))
+	      if ((0<=in_l)&&(in_l<out_l)&&(out_l<=DMM->length()))
 		{
-		  DMM->proba_stat_evol(0,in,out);
+		  DMM->proba_stat_evol(0,in_l,out_l,output_file);
 		} 
 	      else
 		{
-		  cout<<"No stationary laws : in and/or out bad defined"<<endl;
+		  cout<<"No stationary laws : in_l and/or out_l bad defined"<<endl;
 		}
 	    }
 	  if (dist==1) 
 	    {
-	      DMM->distrib_evol(0);
+	      DMM->distrib_evol(0,output_file);
 	    } 
 	  if (sdist==1) 
 	    {
-	      if ((0<=in)&&(in<out)&&(out<seqset(0).tell_length()))
+	      //if ((0<=in)&&(in<out)&&(out<seqset(0).tell_length()))
+	      if ((0<=in_d)&&(in_d<out_d)&&(out_d<=DMM->length()))
 		{
-		  DMM->distrib_evol(0,in,out);
+		  DMM->distrib_evol(0,in_d,out_d,output_file);
 		} 
 	      else
 		{
-		  cout<<"No distributions : in and/or out bad defined"<<endl;
+		  cout<<"No distributions : in_d and/or out_d bad defined"<<endl;
 		}
 	    }	  
-
-
-	  //Configuration file and result file	
+	  if (R==1) 
+	    {
+	      if ((0<=in_R)&&(in_R<=out_R)&&(out_R<=DMM->length())&&(s1R<=alphabet_size))
+		{
+		  DMM->R(0,in_R,out_R,s1R,output_file);
+		} 
+	      else
+		{
+		  cout<<"No R : in_R and/or out_R and/or s1R bad defined"<<endl;
+		} 
+	    }
+	  if (A==1) 
+	    {
+	      if ((0<=in_A)&&(in_A<=out_A)&&(out_A<=DMM->length())&&(s1A<=alphabet_size))
+		{
+		  DMM->A(0,in_A,out_A,s1A,output_file);
+		} 
+	      else
+		{
+		  cout<<"No A : in_A and/or out_A and/or s1A bad defined"<<endl;
+		} 
+	    }
+	  if (M==1) 
+	    {
+	      if ((0<=in_M)&&(in_M<=out_M)&&(out_M<=DMM->length())&&(s1M<=alphabet_size))
+		{
+		  DMM->M(0,in_M,out_M,s1M,output_file);
+		} 
+	      else
+		{
+		  cout<<"No M : in_M and/or out_M and/or s1M bad defined"<<endl;
+		} 
+	    }
+	  if (lb==1) 
+	    {
+	      if ((0<=in_lb)&&(in_lb<=out_lb)&&(out_lb<=DMM->length())&&(s1lb<=alphabet_size))
+		{
+		  DMM->lb(0,in_lb,out_lb,s1lb,output_file);
+		} 
+	      else
+		{
+		  cout<<"No lb : in_lb and/or out_lb and/or s1lb bad defined"<<endl;
+		} 
+	    }
+	  if (r==1) 
+	    {
+	      if ((0<=in_r)&&(in_r<=out_r)&&(out_r<=DMM->length())&&(s1r<=alphabet_size))
+		{
+		  DMM->r(0,in_r,out_r,s1r,output_file);
+		} 
+	      else
+		{
+		  cout<<"No r : in_r and/or out_r and/or s1r bad defined"<<endl;
+		} 
+	    }
+	  
+	  //++++++++++++++++++++++++
+	  //Configuration file
 	  //Polynomial method = 0
 	  //Splines_M method = 1
 	  //Splines_H method = 2
 	  //Splines method = 3
-	  if (config==1)
+	  //Polynomial_M method = 4
+	  ostringstream oss;
+	  oss<< output_file <<".config_ss.out";
+	  string conf = oss.str();
+	  const char * config=conf.c_str();
+	  ofstream cf(config);
+	  DMM->config_file(cf);
+	  cf.close();  
+	  if(VERBOSE)
 	    {
-	      ostringstream oss;
-	      oss<<"config_sm.out";
-	      const char * config=oss.str().c_str();
-	      ofstream cf(config);
-	      DMM->config_file(cf);
-	      cf.close();
-	      cout<<"Output file: "<<"config_sm.out"<<endl;
+	      cout<<"Output file: "<< output_file <<".config_ss.out"<<endl;
+	    }
+	  //++++++++++++++++++++++++
 
-	      ostringstream oss2;
-	      oss2<<"result_sm.out";
-	      const char * result=oss2.str().c_str();
-	      ofstream rf(result);
-	      DMM->printinfo(alpha,rf); 
-	      rf.close();
-	      cout<<"Output file: "<<"result_sm.out"<<endl;
-	    }  
-	  
 	  //Transition matrix file
 	  if (PI==1)
 	    {
 	      ostringstream pits;
-	      pits<<"Pit_sm.out";
-	      const char * pitrans=pits.str().c_str();
+	      pits<< output_file <<".Pit_ss.out";
+	      string pitr = pits.str();
+	      const char * pitrans=pitr.c_str();
 
 	      int compt;
-	      int len=DMM->length();
+	      int len=DMM->length()+1;
 	      ofstream pit(pitrans);
 	      int pas= len/10000 +1; //"+1" for sequence size smaller than 10000
 	      for(compt=0;compt<len;compt=compt+pas)
 		{
-		  DMM->print_Pit((unsigned long)(compt), pit);
+		  DMM->print_Pit((long)(compt), pit);
 		}
-	      pit.close();
-	      cout<<"Output file: "<<"Pit_sm.out"<<endl;
+	      pit.close(); 
+	      if(VERBOSE)
+		{
+		  cout<<"Output file: "<< output_file <<".Pit_ss.out"<<endl;
+		}
 	    }
 	  
 	  //Simulation file
 	  if (simu==1)
 	    {
 	      ostringstream oss3;
-	      oss3<<"simulation_sm.out";
-	      const char * simul=oss3.str().c_str();
+	      oss3<< output_file <<".simulation_ss.out";
+	      string simu = oss3.str();
+	      const char * simul=simu.c_str();
 	      ofstream sim(simul);
-	      DMM->simulation(alphabet_file,sim);
-	      sim.close();
-	      cout<<"Output file: "<<"simulation_sm.out"<<endl;
+	      for (k=0;k<nb_simu;k++)
+		{
+		  sim<<">simulation "<<k<<endl;
+		  DMM->simulation(alphabet_file,sim);
+		  sim<<endl;
+		}
+	      sim.close();  
+	      if(VERBOSE)
+		{
+		  cout<<"Output file: "<< output_file <<".simulation_ss.out"<<endl;
+		}
 	    }
 	}
+
     }
 
   /*************************************/
@@ -1163,66 +2492,89 @@ int main(int argc, char *argv[])
       //========================================
       //Construction of a DMM by a model file
       Drifting_Markov * DMM;
-      int bad_model=0;	 
+      //int bad_model=0;	 
       ifstream mf(model_file);
       int method;
       mf>>method;
       mf.close();
 
-      if (Poly==1)
-	{
-	  if(method!=0)
-	    {
-	      cerr<<"Error: You do not use Polynomial method."<<endl;
-	      bad_model=1;
-	    }
-	  else
-	    {
-	      DMM = new Polynomial(model_file); 
-	    }	
-	}
-      if (SpM==1)
-	{
-	  if(method!=1)
-	    {
-	      cerr<<"Error: You do not use Splines_M method."<<endl;
-	      bad_model=1;
-	    }
-	  else
-	    {
-	      DMM = new Splines_M(model_file);	
-	    }
-	}
-      if (SpH==1)
-	{
-	  if(method!=2)
-	    {
-	      cerr<<"Error: You do not use Splines_H method."<<endl;
-	      bad_model=1;
-	    }
-	  else
-	    {
-	      DMM = new Splines_H(model_file);
-	    }
-	} 
-      if (Spl==1)
-	{
-	  if(method!=3)
-	    {
-	      cerr<<"Error: You do not use Splines method."<<endl;
-	      bad_model=1;
-	    }
-	  else
-	    {
-	      DMM = new Splines(model_file);
-	    }
-	}
+      switch(method){
+      case 0 : DMM = new Polynomial(model_file); break;
+      case 4 : DMM = new Polynomial_M(model_file); break;
+      case 1 : DMM = new Splines_M(model_file); break;	
+      case 2 :  DMM = new Splines_H(model_file); break;
+      case 3 :  DMM = new Splines(model_file); break;
+      default : DMM = new Polynomial(model_file); break;
+      }
 
-      if(bad_model==1)
-	{
-	  delete DMM;
-	  return 0;
-	}
+      // 	    	
+      // 	  
+      // if (Poly==1)
+      // 	{
+      // 	  if(method!=0)
+      // 	    {
+      // 	      cerr<<"Error: You do not use Polynomial method."<<endl;
+      // 	      bad_model=1;
+      // 	    }
+      // 	  else
+      // 	    {
+      // 	      DMM = new Polynomial(model_file); 
+      // 	    }	
+      // 	} 
+      // if (PolyM==1)
+      // 	{
+      // 	  if(method!=4)
+      // 	    {
+      // 	      cerr<<"Error: You do not use Polynomial_M method."<<endl;
+      // 	      bad_model=1;
+      // 	    }
+      // 	  else
+      // 	    {
+      // 	      DMM = new Polynomial_M(model_file); 
+      // 	    }	
+      // 	}
+      // if (SpM==1)
+      // 	{
+      // 	  if(method!=1)
+      // 	    {
+      // 	      cerr<<"Error: You do not use Splines_M method."<<endl;
+      // 	      bad_model=1;
+      // 	    }
+      // 	  else
+      // 	    {
+      // 	      DMM = new Splines_M(model_file);	
+      // 	    }
+      // 	}
+      // if (SpH==1)
+      // 	{
+      // 	  if(method!=2)
+      // 	    {
+      // 	      cerr<<"Error: You do not use Splines_H method."<<endl;
+      // 	      bad_model=1;
+      // 	    }
+      // 	  else
+      // 	    {
+      // 	      DMM = new Splines_H(model_file);
+      // 	    }
+      // 	} 
+      // if (Spl==1)
+      // 	{
+      // 	  if(method!=3)
+      // 	    {
+      // 	      cerr<<"Error: You do not use Splines method."<<endl;
+      // 	      bad_model=1;
+      // 	    }
+      // 	  else
+      // 	    {
+      // 	      DMM = new Splines(model_file);
+      // 	    }
+      // 	}
+
+      // if(bad_model==1)
+      // 	{
+      // 	  delete DMM;
+      // 	  return 0;
+      // 	}
       //========================================
  
       order=DMM->order();
@@ -1239,13 +2591,22 @@ int main(int argc, char *argv[])
 	      cout<<","<<alpha.int_to_str(i);
 	    }
 	  cout<<"}"<<endl;
-	  cout<<"Sequence size = "<<DMM->length()<<endl;
+	  cout<<"Sequence size = "<<DMM->length()+1<<endl;
+	  cout<<"Model size = "<<DMM->length()<<endl;
 	  cout<<"Order = "<<order<<endl;
-	  if ((SpM==1)||(Poly==1))
+	  // if ((SpM==1)||(Poly==1)||(PolyM==1))
+	  //   {
+	  //     cout<<"Degree = "<<DMM->degree()<<endl;
+	  //   }
+	  // if ((SpH==1)||(Spl==1))
+	  //   {
+	  //     cout<<"Degree = 3"<<endl;
+	  //   }
+	  if ((method==1)||(method==0)||(method==4))
 	    {
 	      cout<<"Degree = "<<DMM->degree()<<endl;
 	    }
-	  if ((SpH==1)||(Spl==1))
+	  if ((method==3)||(method==2))
 	    {
 	      cout<<"Degree = 3"<<endl;
 	    }
@@ -1258,8 +2619,15 @@ int main(int argc, char *argv[])
 	  nbs2=seq_l.tell_nb_sequence();
 	  for(k=0;k<nbs2;k++)
 	    {
-	      cout<<seq_l.tell_seq_name(k)<<" : ";
-	      cout<<"l ="<<setprecision(10)<<DMM->log_likelihood(seq_l(k))<<endl;
+	      if (seq_l(k).tell_length() <=  DMM->length()+1)
+		{		      
+		  cout<<seq_l.tell_seq_name(k)<<" : ";
+		  cout<<"l ="<<setprecision(10)<<DMM->log_likelihood(seq_l(k))<<endl;
+		}
+	      else
+		{
+		  cout<<"No l : size of sequence "<<k<<" > model size"<<endl;
+		} 
 	    }
 	}
       if (aic==1) 
@@ -1268,8 +2636,15 @@ int main(int argc, char *argv[])
 	  nbs2=seq_aic.tell_nb_sequence();
 	  for(k=0;k<nbs2;k++)
 	    {
-	      cout<<seq_aic.tell_seq_name(k)<<" : ";
-	      cout<<"aic ="<<setprecision(10)<<DMM->AIC(seq_aic(k))<<endl;
+	      if (seq_aic(k).tell_length() <=  DMM->length()+1)
+		{		      
+		  cout<<seq_aic.tell_seq_name(k)<<" : ";
+		  cout<<"aic ="<<setprecision(10)<<DMM->AIC(seq_aic(k))<<endl;
+		}
+	      else
+		{
+		  cout<<"No aic : size of sequence "<<k<<" > model size"<<endl;
+		} 
 	    }
 	}
       if (bic==1) 
@@ -1278,77 +2653,139 @@ int main(int argc, char *argv[])
 	  nbs2=seq_bic.tell_nb_sequence();
 	  for(k=0;k<nbs2;k++)
 	    {
-	      cout<<seq_bic.tell_seq_name(k)<<" : ";
-	      cout<<"bic ="<<setprecision(10)<<DMM->BIC(seq_bic(k))<<endl;
+	      if (seq_bic(k).tell_length() <=  DMM->length()+1)
+		{		      
+		  cout<<seq_bic.tell_seq_name(k)<<" : ";
+		  cout<<"bic ="<<setprecision(10)<<DMM->BIC(seq_bic(k))<<endl;
+		}
+	      else
+		{
+		  cout<<"No bic : size of sequence "<<k<<" > model size"<<endl;
+		} 
 	    }
 	}
       if (law==1) 
 	{
-	  DMM->proba_stat_evol(j);
+	  DMM->proba_stat_evol(j,output_file);
 	} 
       if (slaw==1) 
 	{
-	  if ((0<=in)&&(in<out)&&(out<DMM->length()))
+	  if ((0<=in_l)&&(in_l<out_l)&&(out_l<=DMM->length()))
 	    {
-	      DMM->proba_stat_evol(j,in,out);
+	      DMM->proba_stat_evol(j,in_l,out_l,output_file);
 	    } 
 	  else
 	    {
-	      cout<<"No stationary laws : in and/or out bad defined"<<endl;
+	      cout<<"No stationary laws : in_l and/or out_l bad defined"<<endl;
 	    }
 	}
       if (dist==1) 
 	{
-	  DMM->distrib_evol(j);
+	  DMM->distrib_evol(j,output_file);
 	} 
       if (sdist==1) 
 	{
-	  if ((0<=in)&&(in<out)&&(out<DMM->length()))
+	  if ((0<=in_d)&&(in_d<out_d)&&(out_d<=DMM->length()))
 	    {
-	      DMM->distrib_evol(j,in,out);
+	      DMM->distrib_evol(j,in_d,out_d,output_file);
 	    } 
 	  else
 	    {
-	      cout<<"No distributions : in and/or out bad defined"<<endl;
+	      cout<<"No distributions : in_d and/or out_d bad defined"<<endl;
 	    }
-	}	    
-      //Configuration file and result file
-      if (config==1)
+	}
+      if (R==1) 
 	{
-	  ostringstream oss;
-	  oss<<"config.out";
-	  const char * config=oss.str().c_str();
-	  ofstream cf(config);
-	  DMM->config_file(cf);
-	  cf.close();
-	  cout<<"Output file: "<<"config.out"<<endl;
-
-	  ostringstream oss2;
-	  oss2<<"result.out";
-	  const char * result=oss2.str().c_str();
-	  ofstream rf(result);
-	  DMM->printinfo(alpha,rf); 
-	  rf.close();	
-	  cout<<"Output file: "<<"result.out"<<endl;
-	}  
+	  if ((0<=in_R)&&(in_R<=out_R)&&(out_R<=DMM->length())&&(s1R<=alphabet_size))
+	    {
+	      DMM->R(j,in_R,out_R,s1R,output_file);
+	    } 
+	  else
+	    {
+	      cout<<"No R : in_R and/or out_R and/or s1R bad defined"<<endl;
+	    } 
+	}
+      if (A==1) 
+	{
+	  if ((0<=in_A)&&(in_A<=out_A)&&(out_A<=DMM->length())&&(s1A<=alphabet_size))
+	    {
+	      DMM->A(j,in_A,out_A,s1A,output_file);
+	    } 
+	  else
+	    {
+	      cout<<"No A : in_A and/or out_A and/or s1A bad defined"<<endl;
+	    } 
+	}
+       if (M==1) 
+	{
+	  if ((0<=in_M)&&(in_M<=out_M)&&(out_M<=DMM->length())&&(s1M<=alphabet_size))
+	    {
+	      DMM->M(j,in_M,out_M,s1M,output_file);
+	    } 
+	  else
+	    {
+	      cout<<"No M : in_M and/or out_M and/or s1M bad defined"<<endl;
+	    } 
+	}
+       if (lb==1) 
+	 {
+	   if ((0<=in_lb)&&(in_lb<=out_lb)&&(out_lb<=DMM->length())&&(s1lb<=alphabet_size))
+	     {
+	       DMM->lb(j,in_lb,out_lb,s1lb,output_file);
+	     } 
+	   else
+	     {
+	       cout<<"No lb : in_lb and/or out_lb and/or s1lb bad defined"<<endl;
+	     } 
+	 }
+       if (r==1) 
+	 {
+	   if ((0<=in_r)&&(in_r<=out_r)&&(out_r<=DMM->length())&&(s1r<=alphabet_size))
+	     {
+	       DMM->r(j,in_r,out_r,s1r,output_file);
+	     } 
+	   else
+	     {
+	       cout<<"No r : in_r and/or out_r and/or s1r bad defined"<<endl;
+	     } 
+	 }
+       
+      //++++++++++++++++++++++++
+      //Configuration file
+      ostringstream oss;
+      oss<< output_file <<".config.out";
+      string conf = oss.str();
+      const char * config=conf.c_str();
+      ofstream cf(config);
+      DMM->config_file(cf);
+      cf.close();  
+      if(VERBOSE)
+	{
+	  cout<<"Output file: "<< output_file <<".config.out"<<endl;
+	}
+      //++++++++++++++++++++++++
 	  	
       //Transition matrix file
       if (PI==1)
 	{
 	  ostringstream pits;
-	  pits<<"Pit.out";
-	  const char * pitrans=pits.str().c_str();
+	  pits<< output_file <<".Pit.out";
+	  string pitr = pits.str();
+	  const char * pitrans=pitr.c_str();
 
 	  int compt;
-	  int len=DMM->length();
+	  int len=DMM->length()+1;
 	  ofstream pit(pitrans);
 	  int pas= len/10000 +1; //"+1" for sequence size smaller than 10000
 	  for(compt=0;compt<len;compt=compt+pas)
 	    {
-	      DMM->print_Pit((unsigned long)(compt), pit);
+	      DMM->print_Pit((long)(compt), pit);
 	    }
-	  pit.close();
-	  cout<<"Output file: "<<"Pit.out"<<endl;
+	  pit.close(); 
+	  if(VERBOSE)
+	    {
+	      cout<<"Output file: "<< output_file <<".Pit.out"<<endl;
+	    }
 	}
 	  
   
@@ -1356,12 +2793,21 @@ int main(int argc, char *argv[])
       if (simu==1)
 	{
 	  ostringstream oss3;
-	  oss3<<"simulation.out";
-	  const char * simul=oss3.str().c_str();
+	  oss3<< output_file <<".simulation.out";
+	  string simu = oss3.str();
+	  const char * simul=simu.c_str();
 	  ofstream sim(simul);
-	  DMM->simulation(alphabet_file,sim);
-	  sim.close();
-	  cout<<"Output file: "<<"simulation.out"<<endl;
+	  for (k=0;k<nb_simu;k++)
+	    {
+	      sim<<">simulation "<<k<<endl;
+	      DMM->simulation(alphabet_file,sim);
+		  sim<<endl;
+	    }
+	  sim.close(); 
+	  if(VERBOSE)
+	    {
+	      cout<<"Output file: "<< output_file <<".simulation.out"<<endl;
+	    }
 	}
       delete DMM;
     }
