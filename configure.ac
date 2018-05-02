@@ -1,5 +1,5 @@
 dnl Process this file with autoconf to produce a configure script.
-AC_INIT(DRIMM,2.1)
+AC_INIT(DRIMM,2.3)
 AC_CONFIG_SRCDIR(src/drimm.cc)
 AM_INIT_AUTOMAKE
 AM_CONFIG_HEADER(config.h)

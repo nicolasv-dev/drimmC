@@ -872,12 +872,69 @@ int Polynomial::degree()
 
 //###########################################################################################
 
+// int Polynomial::config_file(ofstream& cf)
+// {
+//   int i,j,k,t;
+//   int nbc=_alphabet_size;
+//   int nbl= int(pow(double(_alphabet_size),_order));
+//   int method=0;
+
+//   cf<<method<<endl;
+//   cf<<_alphabet_size<<endl;
+//   cf<<_n<<endl;
+//   cf<<_order<<endl;
+//   cf<<_degree<<endl;
+//   cf<<endl;
+
+//   int div;
+//   if(_nbM==1)
+//     {
+//       div=1;
+//     }
+//   else
+//     {
+//       div=_nbM-1;
+//     }
+
+//   for(k=0;k<_nbM;k++)
+//     {
+//       cf<<double(k)/double(div)<<endl;
+//       for (i=0; i<nbl;i++)
+// 	{
+// 	  for (j=0;j<nbc;j++)
+// 	    {
+// 	      //Warning sequence size - 1 
+// 	      //Warning convert double to int...
+//  	      if(_n%2==1)
+//  		{
+// 		  t=int(double(k)*double(_n-1)/double(div));
+//  		}
+//  	      else
+//  		{
+//  		  t=int(double(k)*double(_n)/double(div));
+//  		}
+// 	      cf<<Pi(t,i,j)<<" ";
+// 	    }
+// 	  cf<<endl;
+// 	}
+//       cf<<endl;
+//     }
+//   return 1;
+// }
+
+// //###########################################################################################
+
+//###########################################################################################
+
+// In order to sum to one at each line of the transition matrix
+
 int Polynomial::config_file(ofstream& cf)
 {
   int i,j,k,t;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
   int method=0;
+  double s; 
 
   cf<<method<<endl;
   cf<<_alphabet_size<<endl;
@@ -901,7 +958,8 @@ int Polynomial::config_file(ofstream& cf)
       cf<<double(k)/double(div)<<endl;
       for (i=0; i<nbl;i++)
 	{
-	  for (j=0;j<nbc;j++)
+          s=0;
+	  for (j=0;j<nbc-1;j++)
 	    {
 	      //Warning sequence size - 1 
 	      //Warning convert double to int...
@@ -913,9 +971,11 @@ int Polynomial::config_file(ofstream& cf)
  		{
  		  t=int(double(k)*double(_n)/double(div));
  		}
-	      cf<<Pi(t,i,j)<<" ";
-	    }
-	  cf<<endl;
+	      cf << std::setprecision(8) << round(100000000*Pi(t,i,j))/100000000<<" ";
+	      s+=round(100000000*Pi(t,i,j))/100000000;
+	    }	
+	  cf << std::setprecision(8) << 1-s <<" ";
+  	  cf<<endl;
 	}
       cf<<endl;
     }
