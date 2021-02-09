@@ -124,6 +124,7 @@ int main(int argc, char *argv[])
 		      <<"##### BAD OPTIONS #####"<<endl
 		      <<"#######################"<<endl
 		      <<endl;
+		  cerr<<"PVALUEdmm is part of DRIMM v2.3"<<endl<<endl;
 		  cerr << "WAY TO DO : "<<argv[0]<<endl
 		       << " -w <word>"<<endl
 		       << " -c <Nobs>=0>"<<endl
@@ -152,6 +153,8 @@ int main(int argc, char *argv[])
 	  <<endl
 	  <<endl;
 
+      cout<<"PVALUEdmm is part of DRIMM v2.3"<<endl<<endl;
+      
       cout<<"Use 0: PVALUEdmm -h"
 	  <<endl<<endl;
 
@@ -293,20 +296,14 @@ int main(int argc, char *argv[])
     alph.push_back(k);
   char s[alphabet_size];
   alpha.vect_to_word(s,alph);
-  //printf("%s\n\n", s);
   int size;
   Automate a = creer_automate(word, s, order, &size);
   int *values = get_automate(a, s, order, size);
   
-  // ecrire_automate(a, word, s, order, size);
-
-  //ifstream PQ(markov_file);
-  //char line[256];
+  ecrire_automate(a,word, s, order, size);
+  
   int PQ_order, PQ_alphabet_size;
   int * startcode = new int [nbst];	 
-  //PQ.getline(line,256);
-  //PQ.getline(line,256);
-  //PQ>>PQ_alphabet_size>>PQ_order;
   int pos = 0;
   PQ_alphabet_size = values[pos]; ++pos;
   PQ_order = values[pos]; ++pos;
@@ -315,31 +312,18 @@ int main(int argc, char *argv[])
       cout<<endl<<"Error... Alphabet size or order bad defined"<<endl;
       return 1;  
     }
-  //PQ.getline(line,256); 
-  //PQ.getline(line,256);
-  for(i=0;i<nbst;i++)
+   for(i=0;i<nbst;i++)
     {
       startcode[i] = values[pos]; ++pos;
     }
-  //PQ.getline(line,256);
   int nfst = values[pos]; ++pos;
-  //PQ.getline(line,256);
-  //PQ>>nfst;
-  //PQ.getline(line,256);
-  //PQ.getline(line,256);
   for(i=0;i<nfst;i++)
     {
-      //PQ.getline(line,256);
       ++pos;
     }
-  //PQ.getline(line,256);
   int nstates, Pnz, Qnz;
-  /*PQ>>nstates>>nz>>Pnz>>Qnz;
-  PQ.getline(line,256); 
-  PQ.getline(line,256);
-  */
   nstates = values[pos]; ++pos;
-  //nz = values[pos]; ++pos;
+  ++pos; // read of nz value
   Pnz = values[pos]; ++pos;
   Qnz = values[pos]; ++pos;
   int * dataP = new int [3*Pnz];
@@ -354,21 +338,16 @@ int main(int argc, char *argv[])
 
   for(i=0;i<Pnz;i++)
     {
-      //PQ>>fromP[i]>>toP[i]>>contentP[i];
       fromP[i] = values[pos]; ++pos; 
       toP[i] = values[pos]; ++pos; 
       contentP[i] = values[pos]; ++pos; 
     }
-  //PQ.getline(line,256); 
-  //PQ.getline(line,256);
   for(i=0;i<Qnz;i++)
     {
-      //PQ>>fromQ[i]>>toQ[i]>>contentQ[i];
       fromQ[i] = values[pos]; ++pos; 
       toQ[i] = values[pos]; ++pos; 
       contentQ[i] = values[pos]; ++pos; 
     }
-  //PQ.close();
 	  
   //++++++++++++++++++++
   //

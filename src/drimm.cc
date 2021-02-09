@@ -697,68 +697,69 @@ int main(int argc, char *argv[])
 									    } 
 									  else 
 									    {
-									      cerr << "WAY TO DO : "<< argv[0]<<endl
-										   << "   {"<<endl
-										   << "    -SpM -N <Number of segments>0> OR"<<endl
-										   << "    -SpH -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
-										   << "    -Spl -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
-										   << "    -Poly OR"<<endl
-										   << "    -PolyM"<<endl
-										   << "   }"<<endl
-										   << "   {"<<endl
-										   << "    -s <sequence_file> OR"<<endl
-										   << "    -sm <sequence_mean_file> OR"<<endl
-										   << "    -ss <sequence_sum_file>"<<endl
-										   << "   }"<<endl
-										   << "   {"<<endl
-										   << "    -deg <degree>=0>"<<endl
-										   << "   }"<<endl
-										   << "   -order <order>=0>"<<endl
-										   << "   -out <basename>"<<endl
-										   << "   -a <alphabet_file>"<<endl
-										   << "   [-n <model_size_file>] OR"<<endl
-										   << "   [-n <model_size>0>]"<<endl
-										   << "   [-L]"
-										   << " [-AIC]"
-										   << " [-BIC]"<<endl
-										   << "   [-l <sequence_file_l>]"
-										   << " [-aic <sequence_file_aic>]"
-										   << " [-bic <sequence_file_bic>]"<<endl
-										   << "   [-law]"
-										   << " [-slaw <in_l>=0> <out_l>=0>]"<<endl
-										   << "   [-dist]"
-										   << " [-sdist <in_d>=0> <out_d>=0>]"<<endl
-										   << "   [-pi]"
-										   << " [-simu <nb_simu>0>]"
-										   << " [-R <s1R>0> <in_R>=0> <out_R>=0>]"
-										   << " [-A <s1A>0> <in_A>=0> <out_A>=0>]"
-										   << " [-M <s1M>0> <in_M>=0> <out_M>=0>]"
-										   << " [-lb <s1lb>0> <in_lb>=0> <out_lb>=0>]"
-										   << " [-r <s1r>0> <in_r>=0> <out_r>=0>]"
-										   << " [-nv]"
-										   << " [-h]"<<endl
-										   << endl 
-										   << "OR : "<< argv[0]<<endl
-										   << "   -cf <model_file>"
-										   << " -a <alphabet_file>"
-										   << " -out <basename>"<<endl
-										   << "   [-l <sequence_file_l>]"
-										   << " [-aic <sequence_file_aic>]"
-										   << " [-bic <sequence_file_bic>]"<<endl
-										   << "   [-law]"
-										   << " [-slaw <in_l>0> <out_l>0>]"<<endl
-										   << "   [-dist]"
-										   << " [-sdist <in_d>0> <out_d>0>]"<<endl
-										   << "   [-pi]"
-										   << " [-simu <nb_simu>0>]"
-										   << " [-R <s1R>0> <in_R>=0> <out_R>=0>]"
-										   << " [-A <s1A>0> <in_A>=0> <out_A>=0>]"
-										   << " [-M <s1M>0> <in_M>=0> <out_M>=0>]"
-										   << " [-lb <s1lb>0> <in_lb>=0> <out_lb>=0>]"
-										   << " [-r <s1r>0> <in_r>=0> <out_r>=0>]"
-										   << " [-nv]"
-										   << " [-h]"<<endl							  
-										   <<endl;
+									      cerr<<"DRIMM v2.3"<<endl<<endl;
+									      cerr<< "WAY TO DO : "<< argv[0]<<endl
+										  << "   {"<<endl
+										  << "    -SpM -N <Number of segments>0> OR"<<endl
+										  << "    -SpH -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
+										  << "    -Spl -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
+										  << "    -Poly OR"<<endl
+										  << "    -PolyM"<<endl
+										  << "   }"<<endl
+										  << "   {"<<endl
+										  << "    -s <sequence_file> OR"<<endl
+										  << "    -sm <sequence_mean_file> OR"<<endl
+										  << "    -ss <sequence_sum_file>"<<endl
+										  << "   }"<<endl
+										  << "   {"<<endl
+										  << "    -deg <degree>=0>"<<endl
+										  << "   }"<<endl
+										  << "   -order <order>=0>"<<endl
+										  << "   -out <basename>"<<endl
+										  << "   -a <alphabet_file>"<<endl
+										  << "   [-n <model_size_file>] OR"<<endl
+										  << "   [-n <model_size>0>]"<<endl
+										  << "   [-L]"
+										  << " [-AIC]"
+										  << " [-BIC]"<<endl
+										  << "   [-l <sequence_file_l>]"
+										  << " [-aic <sequence_file_aic>]"
+										  << " [-bic <sequence_file_bic>]"<<endl
+										  << "   [-law]"
+										  << " [-slaw <in_l>=0> <out_l>=0>]"<<endl
+										  << "   [-dist]"
+										  << " [-sdist <in_d>=0> <out_d>=0>]"<<endl
+										  << "   [-pi]"
+										  << " [-simu <nb_simu>0>]"
+										  << " [-R <s1R>0> <in_R>=0> <out_R>=0>]"
+										  << " [-A <s1A>0> <in_A>=0> <out_A>=0>]"
+										  << " [-M <s1M>0> <in_M>=0> <out_M>=0>]"
+										  << " [-lb <s1lb>0> <in_lb>=0> <out_lb>=0>]"
+										  << " [-r <s1r>0> <in_r>=0> <out_r>=0>]"
+										  << " [-nv]"
+										  << " [-h]"<<endl
+										  << endl 
+										  << "OR : "<< argv[0]<<endl
+										  << "   -cf <model_file>"
+										  << " -a <alphabet_file>"
+										  << " -out <basename>"<<endl
+										  << "   [-l <sequence_file_l>]"
+										  << " [-aic <sequence_file_aic>]"
+										  << " [-bic <sequence_file_bic>]"<<endl
+										  << "   [-law]"
+										  << " [-slaw <in_l>0> <out_l>0>]"<<endl
+										  << "   [-dist]"
+										  << " [-sdist <in_d>0> <out_d>0>]"<<endl
+										  << "   [-pi]"
+										  << " [-simu <nb_simu>0>]"
+										  << " [-R <s1R>0> <in_R>=0> <out_R>=0>]"
+										  << " [-A <s1A>0> <in_A>=0> <out_A>=0>]"
+										  << " [-M <s1M>0> <in_M>=0> <out_M>=0>]"
+										  << " [-lb <s1lb>0> <in_lb>=0> <out_lb>=0>]"
+										  << " [-r <s1r>0> <in_r>=0> <out_r>=0>]"
+										  << " [-nv]"
+										  << " [-h]"<<endl							  
+										  <<endl;
 									      return (1) ;
 									    }
     }
@@ -778,6 +779,8 @@ int main(int argc, char *argv[])
 	  <<"##############################################################"
 	  <<endl
 	  <<endl;
+
+      cout<<"DRIMM v2.3"<<endl<<endl;
 
       cout<<"Use 0: DRIMM -h"
 	  <<endl<<endl;

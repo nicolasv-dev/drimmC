@@ -195,8 +195,8 @@ protected :
 
   //---------------------------------------------
   //! Returns the code on position pos 
-  long tell_code( long pos ) const{  
-    return(_obs[pos]);
+  long tell_code( long pos ) const{
+   return(_obs[pos]);
   }
 
   //! idem "tell_code" Returns the code on position pos 

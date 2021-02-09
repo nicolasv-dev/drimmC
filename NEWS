@@ -1,0 +1,15 @@
+DRIMM v2.3 is the new version of DRIMM 1.1 (the first published version) and of DRIMM 2.1 (the last published version).
+
+The main evolutions of the software are the following :
+
+_ DRIMM v2.3 does not even use Seqpp library (an old library that is not maintened) : the public code of Seqpp is integrated in DRIMM v2.3.
+_ DRIMM v2.3 does not even use Spatt program in order to compute p-values : the algorithm of Spatt has been recoded into DRIMM v2.3.
+_ Measures of reliability have been added to DRIMM v2.3 : reliability, availability, maintainability and failure rates.
+_ Different types of data  have been added to DRIMM v2.3. Now, one can use :
+   A. one sample path (complete or incomplete)
+   B. some sample paths (complete or incomplete, same lengths or different lengths)
+_ Some bugs have been fixed in DRIMM v2.3.
+
+
+
+

@@ -255,7 +255,8 @@ void Polynomial::init_table(const Sequence & seq, double *** M, double *** B, lo
        int u,v,cpt;
       double kd;
       //for(k=_order;(long)(k)<_n;k++)
-      for(k=_order;(long)(k)<(size -1);k++)
+      //for(k=_order;(long)(k)<(size -1);k++)
+      for(k=_order;(long)(k)<size;k++)
 	{ 
 	  kd=double(k);
 	  //Ai(t)
@@ -795,6 +796,11 @@ void Polynomial::mean_distance(Polynomial & C)
 double Polynomial::Pi(int t, int code)
 {
   int nbc=_alphabet_size;
+  
+  //if (code > 15)
+  //  {
+  //cout<<endl<<"code = "<<code<<endl;
+  //  }
   double Pi_t = Pi(t,code/nbc,code%nbc);
   return Pi_t;
 }
@@ -811,7 +817,7 @@ double Polynomial::Pi(int t, int i, int j)
 {
   double Pi_t;
   int d1,d2,l;
-  int nbc=_alphabet_size;
+  int nbc= _alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));  
   //Warning: we divide by sequence size - 1 
   //Warning convert double to int...
@@ -827,6 +833,7 @@ double Polynomial::Pi(int t, int i, int j)
   if ((i<0)||(j<0)||(i>=nbl)||(j>=nbc))
     {
       cout<<"Error: code or (i,j) not correct"<<endl;
+      //cout<<endl<<"alphabet_size, i,j,nbl,nbc,_order "<<_alphabet_size<<", "<<i<<", "<<j<<", "<<nbl<<", "<<nbc<<", "<<_order<<endl;
       return 0;
     }
   if (k>1)

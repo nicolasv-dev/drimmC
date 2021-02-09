@@ -519,7 +519,7 @@ void Translator::int_to_char( char * dest, short source ) const
   if ( (source<_alphabet_size) && (source>=-_nb_inv) ){   
     for (short i=0; i<_alphabet_mode; i++)
       dest[i] = (_i2s[source])[i];	
-      dest[_alphabet_mode] = '\0';
+    dest[_alphabet_mode] = '\0';
   }
   else{
     for (short i=0; i<_alphabet_mode; i++)

@@ -171,6 +171,7 @@ int main(int argc, char *argv[])
 			  <<"##### BAD OPTIONS #####"<<endl
 			  <<"#######################"<<endl
 			  <<endl;
+		      cerr<<"PROBAlength is part of DRIMM v2.3"<<endl<<endl;
 		      cerr << "WAY TO DO : "<< argv[0] <<endl
 			   << " -w <word_size>"<<endl
 			   << " -a <alphabet_file>"<<endl
@@ -200,6 +201,8 @@ int main(int argc, char *argv[])
 	  <<endl
 	  <<endl;
 
+      cout<<"PROBAlength is part of DRIMM v2.3"<<endl<<endl;
+   
       cout<<"Use 0: PROBAlength -h"
 	  <<endl<<endl;
       
@@ -325,11 +328,23 @@ int main(int argc, char *argv[])
   const char * cword;
 
 
-  //Result file	  
-  ostringstream oss;
-  oss<< output_file <<".probalength_"<<size<<".out";
-  const char * result=oss.str().c_str();
-  ofstream pr(result);  
+  //Result file
+  
+  //ostringstream oss;
+  //oss<< output_file <<".probalength_"<<size<<".out";
+  ////oss<< output_file <<".pl"<<size<<".out";
+  //const char * result=oss.str().c_str();
+  
+  string s = to_string(size);
+  const char * sizechar = s.c_str();
+  char result[strlen(output_file) + strlen(".probalength_") +strlen(sizechar) + strlen(".out")];
+  strcpy(result,output_file);
+  strcat(result,".probalength_");
+  strcat(result,sizechar);
+  strcat(result,".out");
+  
+  ofstream pr(result);
+  
   if(VERBOSE)
     {
       cout<<"Output file: "<< output_file <<".probalength_"<<size<<".out"<<endl;
@@ -375,6 +390,7 @@ int main(int argc, char *argv[])
 	}
     } 
   pr.close();
+  
   delete DMM;
   return 1;
 }
