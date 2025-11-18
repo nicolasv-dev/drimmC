@@ -140,10 +140,10 @@ class Drifting_Markov
   //log-likelihood = L
   double log_likelihood(const Sequence & seq);
   
-  //AIC = 2*L - 2*k
+  //AIC = -2*L + 2*k
   double AIC(const Sequence & seq);
   
-  //BIC = 2*L - k*log(n)
+  //BIC = -2*L + k*log(n)
   double BIC(const Sequence & seq);
 
   //Stationary law of letter at position t

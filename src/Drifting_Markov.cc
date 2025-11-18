@@ -235,7 +235,7 @@ double Drifting_Markov::AIC(const Sequence & seq)
 {
   double AIC;
   double L=log_likelihood(seq);
-  AIC=2*L-2*nb_param();
+  AIC=-2*L+2*nb_param();
 
   return AIC;
 }
@@ -248,7 +248,7 @@ double Drifting_Markov::BIC(const Sequence & seq)
   double BIC;
   double L=log_likelihood(seq);
   long size = seq.tell_length() ;
-  BIC=2*L-nb_param()*log(double(size));
+  BIC=-2*L+nb_param()*log(double(size));
 
   return BIC;
 }

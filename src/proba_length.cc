@@ -330,10 +330,10 @@ int main(int argc, char *argv[])
 
   //Result file
   
-  //ostringstream oss;
-  //oss<< output_file <<".probalength_"<<size<<".out";
-  ////oss<< output_file <<".pl"<<size<<".out";
-  //const char * result=oss.str().c_str();
+  // ostringstream oss;
+  // oss<< output_file <<".probalength_"<<size<<".out";
+  // oss<< output_file <<".pl"<<size<<".out";
+  /// const char * result=oss.str().c_str();
   
   string s = to_string(size);
   const char * sizechar = s.c_str();

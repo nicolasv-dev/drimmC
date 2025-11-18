@@ -275,7 +275,7 @@ int main(int argc, char *argv[])
     {
       over=1;
     }
- 
+
   //Number of starting states
   int nbst;
   if(order==0)
@@ -391,15 +391,17 @@ int main(int argc, char *argv[])
 	  int n=sequence_size;
 	  for(i=0; i<Qnz;i++)
 	    {
-	      x[0][fromQ[i]]+=DMM->Pi(n-3,contentQ[i]);  
+	      x[0][fromQ[i]]+=DMM->Pi(n-3,contentQ[i]);
+	      cout<< DMM->Pi(n-3,contentQ[i])<<" ";
 	    }
-
+	  cout<<endl;
 	  /*****************/
 	  /*** Main loop ***/
 	  /*****************/
  	      
 	  for(t=0;t<n-2;t++)
 	    {
+	      if ((t>= Nobs-5 && t<= Nobs+5) || t <=5 || t%500 ==0 ) cout<<"t ="<<t<<endl;
 	      //Stock of Pi.
 	      int tstoc=Pnz+Qnz;
 	      double * Pi_stoc= new double [tstoc];
@@ -411,14 +413,19 @@ int main(int argc, char *argv[])
 		{
 		  Pi_stoc[j]=DMM->Pi(n-3-t,contentQ[j-Pnz]);
 		}
-		
 	      for(j=0;j<Nobs;j++)
 		{
 		  for(k=0;k<nstates;k++)
 		    {
 		      y[j][k]=x[j][k];
+		      if ((t>= Nobs-5 && t<= Nobs+5) || t <=5 || t%500 ==0 )
+			{
+			  cout<< y[j][k]<<" ";
+			}
 		    }
+		    if ((t>= Nobs-5 && t<= Nobs+5) || t<= 5 || t%500 ==0  ) cout<<endl;
 		}
+	      if ((t>= Nobs-5 && t<= Nobs+5) || t<= 5 || t%500 ==0  ) cout<<endl<<endl<<endl;
 	      //x[i]=0 for the product of matrices
 	      for(j=0;j<Nobs;j++)
 		{
@@ -446,8 +453,10 @@ int main(int argc, char *argv[])
 	      for(j=0;j<nstates;j++)
 		{
 		  z[j]+=x[Nobs-1][j];
+		  //cout <<z[j]<<" ";
 		}
-		  
+	      //cout <<endl;
+	      
 	      delete[] Pi_stoc;
 	    }
 
