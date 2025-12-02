@@ -1,4 +1,4 @@
-DRIMM v2.3 is the new version of DRIMM 1.1 (the first published version) and of DRIMM 2.1 (the last published version).
+DRIMM v2.5 is the new version of DRIMM 1.1 (the first published version) and of DRIMM 2.3 (the last published version).
 
 The main evolutions of the software are the following :
 
@@ -9,6 +9,10 @@ _ Different types of data  have been added to DRIMM v2.3. Now, one can use :
    A. one sample path (complete or incomplete)
    B. some sample paths (complete or incomplete, same lengths or different lengths)
 _ Some bugs have been fixed in DRIMM v2.3.
+
+
+_DRIMM v2.5 uses a new method of normalisation for the transition matrices.
+
 
 
 

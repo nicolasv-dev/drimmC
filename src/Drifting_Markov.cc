@@ -529,7 +529,8 @@ void Drifting_Markov::distrib_evol(int num, long in, long out, char * output_fil
  	  for (i=0;i<nbc;i++)
 	    {
 	      dist[k][i]=law[i];
-	      dist[k][i]=abs(dist[k][i]);
+	      //dist[k][i]=abs(dist[k][i]);
+	      if ( dist[k][i] > 0) {  dist[k][i]= dist[k][i];} else {dist[k][i] = 0;}      
 	      sum+=dist[k][i];
 	    }
 	  //Normalization
@@ -568,7 +569,8 @@ void Drifting_Markov::distrib_evol(int num, long in, long out, char * output_fil
  		  dist[l][v]=dist[l+1][v];
  		}
  	      dist[_order-1][v]=law[v];
-	      dist[_order-1][v]=abs(dist[_order-1][v]);
+	      //dist[_order-1][v]=abs(dist[_order-1][v]);
+	      if ( dist[_order-1][v] > 0) { dist[_order-1][v]= dist[_order-1][v];} else {dist[_order-1][v] = 0;}      
 	      sum+=dist[_order-1][v];
  	    }
 	  

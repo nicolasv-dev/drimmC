@@ -663,7 +663,8 @@ double Polynomial_M::Pi(int t, int i, int j)
 	  vect[l]+=_TM[d1][i][l]*pow(k,double(d1));
 	}
       //Normalization
-      vect[l]=abs(vect[l]);
+      //vect[l]=abs(vect[l]);
+      if ( vect[l] > 0) {  vect[l]= vect[l];} else { vect[l] = 0;}      
       sum+=vect[l];
     }
   for(l=0;l<nbc;l++)

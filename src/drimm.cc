@@ -697,7 +697,7 @@ int main(int argc, char *argv[])
 									    } 
 									  else 
 									    {
-									      cerr<<"DRIMM v2.3"<<endl<<endl;
+									      cerr<<"DRIMM v2.5"<<endl<<endl;
 									      cerr<< "WAY TO DO : "<< argv[0]<<endl
 										  << "   {"<<endl
 										  << "    -SpM -N <Number of segments>0> OR"<<endl
@@ -780,7 +780,7 @@ int main(int argc, char *argv[])
 	  <<endl
 	  <<endl;
 
-      cout<<"DRIMM v2.3"<<endl<<endl;
+      cout<<"DRIMM v2.5"<<endl<<endl;
 
       cout<<"Use 0: DRIMM -h"
 	  <<endl<<endl;

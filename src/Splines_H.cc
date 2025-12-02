@@ -1787,7 +1787,8 @@ double Splines_H::Pi(int t, int i, int j)
 	  vect[l]+=_TM[nseg][c][i][l]*pow(k,double(c));
 	}	  
       //Normalization
-      vect[l]=abs(vect[l]);
+      //vect[l]=abs(vect[l]);
+      if ( vect[l] > 0) {  vect[l]= vect[l];} else { vect[l] = 0;}      
       sum+=vect[l];
     }
     

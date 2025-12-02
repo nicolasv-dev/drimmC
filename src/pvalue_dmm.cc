@@ -124,7 +124,7 @@ int main(int argc, char *argv[])
 		      <<"##### BAD OPTIONS #####"<<endl
 		      <<"#######################"<<endl
 		      <<endl;
-		  cerr<<"PVALUEdmm is part of DRIMM v2.3"<<endl<<endl;
+		  cerr<<"PVALUEdmm is part of DRIMM v2.5"<<endl<<endl;
 		  cerr << "WAY TO DO : "<<argv[0]<<endl
 		       << " -w <word>"<<endl
 		       << " -c <Nobs>=0>"<<endl
@@ -153,7 +153,7 @@ int main(int argc, char *argv[])
 	  <<endl
 	  <<endl;
 
-      cout<<"PVALUEdmm is part of DRIMM v2.3"<<endl<<endl;
+      cout<<"PVALUEdmm is part of DRIMM v2.5"<<endl<<endl;
       
       cout<<"Use 0: PVALUEdmm -h"
 	  <<endl<<endl;

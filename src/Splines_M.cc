@@ -1060,7 +1060,9 @@ double Splines_M::Pi(int t, int i, int j)
       // 	      cout<<"Error: Pi("<<t<<","<<code<<")<0"<<endl;
       // 	      return 0;
       // 	    }
-      vect[l]=abs(vect[l]);
+
+      //vect[l]=abs(vect[l]);
+      if ( vect[l] > 0) {  vect[l]= vect[l];} else { vect[l] = 0;}      
       sum+=vect[l];
     }
   for(l=0;l<nbc;l++)

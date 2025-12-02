@@ -352,7 +352,7 @@ void Polynomial::normalize_TM(double *** TM)
 	  sum=0;
 	  for(j=0;j<nbc;j++)
 	    {
-	      TM[c][i][j]=abs(TM[c][i][j]);
+	      if (TM[c][i][j] > 0) {TM[c][i][j] = TM[c][i][j];} else {TM[c][i][j] = 0;}
 	      sum+=TM[c][i][j];
 	    }
 	  for(j=0;j<nbc;j++)
@@ -559,7 +559,9 @@ Polynomial::Polynomial
 	    }
 	}
     }
-      
+  
+  normalize_TM(_TM);
+
   for (c=0;c<_nbM;c++)
     {
       delete[] TM[c][0];
@@ -855,7 +857,8 @@ double Polynomial::Pi(int t, int i, int j)
 	    }
 	}
       //Normalization
-      vect[l]=abs(vect[l]);
+      if ( vect[l] > 0) {  vect[l]= vect[l];} else { vect[l] = 0;}      
+      //vect[l]=abs(vect[l]); 
       sum+=vect[l];
     }
   for(l=0;l<nbc;l++)

@@ -1853,7 +1853,8 @@ double Splines::Pi(int t, int i, int j)
 	  vect[l]+=_TM[nseg+1][1][i][l]*bmat(tal1);		  
 	    
 	  //Normalization
-	  vect[l]=abs(vect[l]);
+	  //vect[l]=abs(vect[l]);
+	  if ( vect[l] > 0) {  vect[l]= vect[l];} else { vect[l] = 0;}      
 	  sum+=vect[l];
 	}
     }    
