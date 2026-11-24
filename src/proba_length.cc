@@ -21,6 +21,7 @@
 #include "Drifting_Markov.h"
 #include "Polynomial.h"
 #include "Polynomial_M.h"
+#include "Softmax_M.h"
 #include "Splines.h"
 #include "Splines_M.h"
 #include "Splines_H.h"
@@ -304,6 +305,10 @@ int main(int argc, char *argv[])
   if(method==4)
     {
       DMM = new Polynomial_M(config_file); 
+    }	
+  if(method==5)
+    {
+      DMM = new Softmax_M(config_file); 
     }	
   if(method==1)
     {

@@ -396,10 +396,13 @@ Polynomial_M::Polynomial_M (const SequenceSet & seqset, int degree, long * n): D
 	}
     }
       
+  //DRIMM 2.7: TM[c] and TM were not freed (memory leak)
   for (c=0;c<_nbM;c++)
     {
       delete[] TM[c][0];
+      delete[] TM[c];
     }
+  delete[] TM;
 }
 
 //###################################################################################

@@ -1,0 +1,367 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[ruled,vlined,linesnumbered,french]{algorithm2e}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\emergencystretch=3em
+\newtheorem{proposition}{Proposition}
+\newcommand{\E}{E}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbb{1}}
+
+\title{Le modèle de Markov dérivant \emph{softmax}\\
+et son estimation par maximum de vraisemblance\\[2mm]
+\large Classe \texttt{Softmax\_M} de DRIMM 2.7 (option \texttt{-Softmax})}
+\author{Note technique générée avec Claude Code}
+\date{24 novembre 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+On décrit le modèle de Markov dérivant (DMM) \emph{softmax}, dans lequel la dérive des
+probabilités de transition est polynomiale sur l'échelle des logits, ce qui garantit que les
+matrices de transition sont stochastiques à toute position, quel que soit le degré. On détaille
+ensuite la méthode d'estimation implémentée dans DRIMM~2.7 : maximum de vraisemblance,
+contexte par contexte, par un algorithme de Newton--Raphson avec recherche linéaire, sur une
+vraisemblance concave légèrement pénalisée. On termine par l'implémentation, les vérifications
+effectuées et les temps de calcul.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================================
+\section{Notations et rappels}
+
+Soit $\E$ un alphabet de taille $s=|\E|$ (pour l'ADN, $\E=\{a,c,g,t\}$, $s=4$) et
+$X_0,X_1,\dots,X_n$ une séquence à valeurs dans $\E$. Une chaîne de Markov dérivante d'ordre
+$k$ et de longueur $n$ est une chaîne de Markov non homogène dont la matrice de transition
+dépend de la position \emph{relative} $t/n\in[0,1]$ :
+\[
+  \mathbb P\bigl(X_t=v \mid X_{t-k}\cdots X_{t-1}=u\bigr) \;=\; \Pi_{t/n}(u,v),
+  \qquad u\in\E^k,\ v\in\E,\ t=k,\dots,n .
+\]
+On appelle \emph{contexte} le mot $u\in\E^k$ ; il y a $s^k$ contextes et $\Pi_{t/n}$ est une
+matrice $s^k\times s$ dont chaque ligne est une loi de probabilité sur $\E$.
+
+Dans les modèles polynomiaux classiques (\texttt{-Poly}, \texttt{-PolyM}), ce sont les
+\emph{probabilités} qui dérivent polynomialement :
+\[
+  \Pi_{t/n}(u,v) = \sum_{j=0}^{d} a_j(u,v)\,\Bigl(\frac tn\Bigr)^{j}.
+\]
+Cette forme est linéaire en les paramètres, ce qui donne un estimateur des moindres carrés
+explicite, mais rien n'impose $\Pi_{t/n}(u,v)\ge0$ : en pratique, les valeurs négatives sont
+tronquées à $0$ et les lignes renormalisées. Le problème s'aggrave quand le degré $d$ augmente.
+
+%=====================================================================================
+\section{Le modèle softmax}
+
+\subsection{Définition}
+
+Dans le modèle softmax, ce sont les \emph{logits} qui dérivent polynomialement :
+\begin{equation}\label{eq:softmax}
+  \boxed{\;
+  \Pi_{x}(u,v) \;=\; \frac{\exp\bigl(\eta_{uv}(x)\bigr)}{\sum_{w\in\E}\exp\bigl(\eta_{uw}(x)\bigr)},
+  \qquad
+  \eta_{uv}(x) \;=\; \sum_{j=0}^{d} \beta_j(u,v)\,L_j(x),
+  \qquad x=\frac tn\in[0,1].\;}
+\end{equation}
+Pour chaque contexte $u$, c'est un modèle de régression logistique multinomiale de la lettre
+suivante sur les $d+1$ fonctions $L_0(x),\dots,L_d(x)$ de la position.
+
+\paragraph{Base de polynômes.} On prend pour $L_j$ le polynôme de Legendre \emph{décalé} sur
+$[0,1]$ :
+\[
+  L_0(x)=1,\qquad L_1(x)=2x-1,\qquad
+  (j+1)\,L_{j+1}(x) = (2j+1)(2x-1)\,L_j(x) - j\,L_{j-1}(x).
+\]
+Les $L_j$ engendrent le même espace que les monômes $1,x,\dots,x^d$ : le modèle est
+\emph{le même} qu'avec les monômes, seuls les coefficients changent. Mais les $L_j$ sont
+orthogonaux sur $[0,1]$, ce qui rend les systèmes linéaires de l'algorithme de Newton bien
+conditionnés même pour $d=8$ ; avec les monômes, la matrice de Gram de
+$(1,x,\dots,x^8)$ sur $[0,1]$ (matrice de Hilbert d'ordre 9) a un conditionnement supérieur à $10^{11}$.
+
+\paragraph{Identifiabilité.} Ajouter une même fonction $c(x)$ à tous les $\eta_{uw}(x)$,
+$w\in\E$, ne change pas $\Pi_x(u,\cdot)$. On fixe donc une lettre de référence, la dernière
+de l'alphabet (notée $v_{\mathrm{ref}}$, \og t \fg{} pour l'ADN) :
+$\beta_j(u,v_{\mathrm{ref}})=0$ pour tout $j$. Les $\beta_j(u,v)$ s'interprètent alors comme
+des log-rapports de chances :
+\[
+  \log\frac{\Pi_x(u,v)}{\Pi_x(u,v_{\mathrm{ref}})} = \eta_{uv}(x).
+\]
+
+\paragraph{Nombre de paramètres.} Il y a $(d+1)(s-1)$ paramètres libres par contexte, soit
+\[
+  K = (d+1)\,s^k\,(s-1),
+\]
+autant que pour \texttt{-PolyM} ; c'est ce nombre qui est utilisé dans les critères AIC et BIC.
+
+\subsection{Propriétés}
+
+\begin{itemize}
+  \item \textbf{Matrices toujours stochastiques.} Pour tout $x\in[0,1]$ et tout jeu de
+        paramètres, $\Pi_x(u,v)>0$ et $\sum_v\Pi_x(u,v)=1$ : ni troncature ni
+        renormalisation. On peut donc utiliser des degrés élevés.
+  \item \textbf{Cas particuliers.} Pour $d=0$, on retrouve la chaîne de Markov homogène
+        d'ordre $k$, paramétrée par ses logits. Pour $d\ge1$, la dérive est polynomiale sur
+        l'échelle logit ; ce n'est pas la même famille que le DMM polynomial classique (une
+        dérive linéaire des probabilités n'est pas une dérive linéaire des logits), sauf
+        pour $d=0$.
+  \item \textbf{Probabilités nulles.} Une transition impossible ($\Pi=0$) n'est atteinte qu'à
+        la limite $\eta\to-\infty$ ; en pratique, la pénalité décrite plus loin la remplace par
+        une probabilité très petite.
+\end{itemize}
+
+%=====================================================================================
+\section{Maximisation de la vraisemblance}
+
+\subsection{Factorisation par contexte}
+
+Notons, pour chaque contexte $u$, $\mathcal T_u=\{t\in\{k,\dots,n\} : X_{t-k}\cdots X_{t-1}=u\}$
+l'ensemble des positions où $u$ est observé, $N_u=|\mathcal T_u|$, et $x_t=t/n$. Conditionnellement
+aux $k$ premières lettres, la log-vraisemblance s'écrit
+\[
+  \ell(\beta) \;=\; \sum_{t=k}^{n}\log\Pi_{x_t}(X_{t-k}\cdots X_{t-1},X_t)
+  \;=\; \sum_{u\in\E^k}\ \underbrace{\sum_{t\in\mathcal T_u}\log\Pi_{x_t}(u,X_t)}_{\ell_u(\beta_u)} .
+\]
+Le terme $\ell_u$ ne dépend que des paramètres $\beta_u=(\beta_j(u,v))_{j,v}$ du contexte $u$ :
+\textbf{la maximisation se fait indépendamment pour chacun des $s^k$ contextes}, sur
+$P=(d+1)(s-1)$ paramètres. On regroupe donc d'abord, en un passage sur la ou les séquences,
+les couples $(x_t,X_t)$, $t\in\mathcal T_u$, de chaque contexte.
+
+\subsection{Écriture vectorielle, gradient et hessien}
+
+Fixons un contexte $u$ et omettons l'indice $u$. Pour $t\in\mathcal T$, notons
+$\mathbf a_t=(L_0(x_t),\dots,L_d(x_t))^\top\in\R^{d+1}$,
+$y_{tv}=\1\{X_t=v\}$ et $p_{tv}=\Pi_{x_t}(u,v)$. Avec $\eta_{tv}=\beta_v^\top\mathbf a_t$
+(où $\beta_v=(\beta_0(v),\dots,\beta_d(v))^\top$ et $\beta_{v_{\mathrm{ref}}}=0$),
+\[
+  \ell(\beta) = \sum_{t\in\mathcal T}\Bigl[\eta_{t,X_t} - \log\sum_{w\in\E}e^{\eta_{tw}}\Bigr].
+\]
+Pour $v,v'\ne v_{\mathrm{ref}}$ et $j,j'\in\{0,\dots,d\}$ :
+\begin{align}
+  \frac{\partial\ell}{\partial\beta_j(v)} &= \sum_{t\in\mathcal T} a_{tj}\,\bigl(y_{tv}-p_{tv}\bigr),
+  \label{eq:grad}\\
+  -\frac{\partial^2\ell}{\partial\beta_j(v)\,\partial\beta_{j'}(v')} &=
+  \sum_{t\in\mathcal T} a_{tj}\,a_{tj'}\;p_{tv}\bigl(\1\{v=v'\}-p_{tv'}\bigr).
+  \label{eq:hess}
+\end{align}
+Matriciellement, $-\nabla^2\ell=\sum_t \bigl(\operatorname{diag}(\mathbf p_t)-\mathbf p_t\mathbf p_t^\top\bigr)
+\otimes \mathbf a_t\mathbf a_t^\top$, où $\mathbf p_t=(p_{tv})_{v\ne v_{\mathrm{ref}}}$.
+
+\begin{proposition}
+La log-vraisemblance $\ell_u$ est concave en $\beta_u$.
+\end{proposition}
+\begin{proof}
+$\eta_{tv}$ est linéaire en $\beta$, et $\beta\mapsto\log\sum_w e^{\eta_{tw}}$ est convexe
+(composition de la fonction convexe log-sum-exp et d'une application linéaire) ; $\ell_u$ est
+donc une somme de fonctions linéaires et de fonctions concaves. De façon équivalente, la matrice
+$\operatorname{diag}(\mathbf p)-\mathbf p\mathbf p^\top$ est la matrice de covariance d'une loi
+multinomiale, donc semi-définie positive, et le produit de Kronecker de deux matrices semi-définies
+positives l'est aussi : $-\nabla^2\ell_u\succeq0$.
+\end{proof}
+
+Il n'y a donc pas de maximum local parasite : tout point critique est un maximum global, et
+l'algorithme de Newton converge vers lui quelle que soit l'initialisation (avec la recherche
+linéaire ci-dessous).
+
+\subsection{Pénalisation ridge}
+
+Le maximum de $\ell_u$ peut ne pas exister (être \og à l'infini \fg{}) :
+\begin{itemize}
+  \item si une transition $u\to v$ n'est jamais observée, $\ell_u$ augmente quand
+        $\beta_0(u,v)\to-\infty$ ;
+  \item plus généralement, en cas de séparation (une lettre n'apparaît qu'au début ou qu'à
+        la fin de la séquence), certaines combinaisons des $\beta_j(u,v)$ partent à l'infini ;
+  \item si le contexte $u$ n'est jamais observé ($N_u=0$), $\ell_u\equiv0$ et tous les
+        $\beta_u$ sont des maximums.
+\end{itemize}
+On maximise donc la vraisemblance \emph{pénalisée}
+\[
+  f_u(\beta_u) \;=\; \ell_u(\beta_u) - \frac\lambda2\,\|\beta_u\|_2^2,
+  \qquad \lambda = 10^{-6}.
+\]
+$f_u$ est \emph{strictement} concave (son hessien est $\nabla^2\ell_u-\lambda I\prec0$) et tend
+vers $-\infty$ à l'infini : elle a un unique maximum. Avec $\lambda=10^{-6}$, l'effet sur les
+contextes bien observés est négligeable (dans nos tests, écart inférieur à $10^{-6}$ avec le maximum de
+vraisemblance non pénalisé) ; une transition jamais observée reçoit une
+probabilité très petite mais non nulle, et un contexte jamais observé reçoit $\beta_u=0$,
+c'est-à-dire la loi uniforme à toute position.
+
+\subsection{Algorithme de Newton--Raphson}
+
+Pour chaque contexte, on itère
+\[
+  \beta^{(m+1)} = \beta^{(m)} + \alpha_m\,\delta^{(m)},\qquad
+  H\bigl(\beta^{(m)}\bigr)\,\delta^{(m)} = g\bigl(\beta^{(m)}\bigr),
+\]
+où $g=\nabla f_u$ est donné par \eqref{eq:grad} moins $\lambda\beta$, et
+$H=-\nabla^2 f_u$ par \eqref{eq:hess} plus $\lambda I$. La matrice $H$ est symétrique définie
+positive : le système est résolu par une factorisation de Cholesky (routine Lapack
+\texttt{dposv}). Le pas $\alpha_m$ est obtenu par \emph{division par deux} : on part de
+$\alpha_m=1$ (pas de Newton) et on le divise par deux tant que $f_u$ ne croît pas.
+
+\begin{algorithm}[htbp]
+\caption{Estimation d'un contexte $u$ (\texttt{Softmax\_M::fit\_context})}
+\KwIn{les $N_u$ couples $(x_t,X_t)$ du contexte $u$ ; $\lambda=10^{-6}$, $\varepsilon=10^{-8}$,
+      $M=100$}
+\KwOut{$\beta_j(u,v)$, $j=0,\dots,d$, $v\in\E$}
+\tcp{Initialisation par les fréquences des lettres dans le contexte}
+$c_v \leftarrow 0{,}5 + \#\{t\in\mathcal T_u : X_t=v\}$ pour tout $v$\;
+$\beta_0(u,v)\leftarrow\log(c_v/c_{v_{\mathrm{ref}}})$,\quad $\beta_j(u,v)\leftarrow0$ pour $j\ge1$\;
+\For{$m=1,\dots,M$}{
+  calculer $g$ et $H$ (formules \eqref{eq:grad}--\eqref{eq:hess} et pénalité) en un passage
+  sur les $N_u$ transitions\;
+  résoudre $H\delta=g$ par Cholesky (\texttt{dposv})\;
+  $\alpha\leftarrow1$\;
+  \While{$f_u(\beta+\alpha\delta)<f_u(\beta)$ \textbf{et} $\alpha>10^{-10}$}{
+    $\alpha\leftarrow\alpha/2$\;
+  }
+  $\beta\leftarrow\beta+\alpha\delta$\;
+  \lIf{$\max_p|\alpha\delta_p|<\varepsilon$}{arrêt (convergence)}
+}
+\end{algorithm}
+
+\paragraph{Détails.}
+\begin{itemize}
+  \item \textbf{Initialisation.} Comme $L_0\equiv1$, prendre
+        $\beta_0(u,v)=\log(c_v/c_{v_{\mathrm{ref}}})$ et les autres coefficients nuls revient à
+        partir de la chaîne homogène estimée par les fréquences (lissées de $0{,}5$). C'est
+        souvent proche de la solution, ce qui réduit le nombre d'itérations.
+  \item \textbf{Stabilité numérique.} Les probabilités sont calculées sous la forme
+        $p_{tv}=e^{\eta_{tv}-m_t}/\sum_w e^{\eta_{tw}-m_t}$ avec $m_t=\max_w\eta_{tw}$ (pas de
+        dépassement de capacité dans l'exponentielle) ; de même pour $\log\sum_w e^{\eta_{tw}}$.
+  \item \textbf{Convergence.} La convergence de Newton est quadratique au voisinage du maximum :
+        dans nos essais (ordres 1 à 3, degrés 2 et 8, phage $\lambda$ et séquences simulées), il a fallu 4 à 13 itérations pour presque tous les contextes, au plus 25, et tous ont convergé. La recherche linéaire garantit que $f_u$ croît
+        à chaque itération, donc la convergence globale. Si la tolérance n'est pas atteinte en
+        100 itérations, le nombre de contextes concernés est affiché en mode verbeux.
+  \item \textbf{Coût.} Chaque itération coûte $O(N_u\,P^2)$ pour construire $H$ (on ne remplit
+        que le triangle supérieur) et $O(P^3)$ pour la factorisation, avec $P=(d+1)(s-1)$ :
+        $P=6$ pour $d=1$, $P=27$ pour $d=8$ (ADN). Le coût total est donc
+        $O(\text{itérations}\times n\times P^2)$, contre $O(n\,(d+1)^2)$ pour les moindres carrés
+        de \texttt{-PolyM}, qui ne demandent qu'un passage et un système linéaire par contexte.
+\end{itemize}
+
+\subsection{Plusieurs séquences}
+
+\begin{itemize}
+  \item \texttt{-ss} (somme) : les couples $(x_t,X_t)$ de toutes les séquences sont regroupés
+        par contexte et on maximise la somme des log-vraisemblances ; c'est le maximum de
+        vraisemblance d'un modèle commun à toutes les séquences.
+  \item \texttt{-sm} (moyenne) : on estime un modèle par séquence et on fait la moyenne des
+        coefficients $\beta$. Attention : c'est une moyenne sur l'échelle logit, pas la moyenne
+        des $\Pi_{t/n}$ (contrairement à \texttt{-PolyM}, où les deux coïncident car le modèle
+        est linéaire en les probabilités).
+\end{itemize}
+
+\paragraph{Positions.} Comme dans \texttt{Polynomial\_M}, la transition qui aboutit à la lettre
+d'indice $t$ (indices à partir de 0) est placée en $x_t=t/(L-1)$, où $L$ est la longueur de la
+séquence ; si une taille de modèle $n$ est donnée par \texttt{-n}, on utilise $t/(n-1)$ pour
+l'estimation, alors que \texttt{Pi} évalue le modèle en $t/n$. Cette légère incohérence
+existait déjà dans \texttt{Polynomial\_M} ; elle a été conservée pour que \texttt{-Softmax} et
+\texttt{-PolyM} restent comparables.
+
+%=====================================================================================
+\section{Implémentation dans DRIMM 2.7}
+
+\subsection{Fichiers et classe}
+
+La classe \texttt{Softmax\_M} (fichiers \texttt{src/Softmax\_M.h} et
+\texttt{src/Softmax\_M.cc}) dérive de \texttt{Drifting\_Markov}, comme \texttt{Polynomial\_M}
+dont elle reprend la structure :
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+Élément & Rôle \\
+\midrule
+\texttt{\_TM[j][u][v]} & coefficient $\beta_j(u,v)$ (\texttt{\_TM[j][u][s-1]} $=0$) \\
+\texttt{legendre} & $L_0(x),\dots,L_d(x)$ par la récurrence de Bonnet \\
+\texttt{count\_visits}, \texttt{init\_visits} & regroupement des couples $(x_t,X_t)$ par contexte \\
+\texttt{fit\_context} & Newton--Raphson pour un contexte (algorithme 1) \\
+\texttt{fit} & estimation sur une ou plusieurs séquences \\
+\texttt{Pi(t,i,j)} & évaluation de \eqref{eq:softmax} en $x=t/n$ \\
+\texttt{config\_file} & écriture du modèle (méthode 5) \\
+5 constructeurs & une séquence, \texttt{-sm}, \texttt{-ss}, fichier de configuration, copie \\
+\bottomrule
+\end{tabular}
+\end{center}
+Toutes les fonctions héritées de \texttt{Drifting\_Markov} (log-vraisemblance, AIC, BIC, lois
+stationnaires et marginales, simulation, fiabilité\dots) fonctionnent sans modification, car
+elles n'utilisent que \texttt{Pi}.
+
+\subsection{Utilisation}
+
+\begin{verbatim}
+DRIMM -Softmax -deg 8 -order 2 -a dna.alpha -s seq.fa -out RES -L -AIC -BIC
+DRIMM -Softmax -deg 2 -order 1 -a dna.alpha -ss seqs.fa -out RES -L
+DRIMM -cf RES.config_0.out -a dna.alpha -l autre.fa -out RES2
+\end{verbatim}
+Le fichier de configuration contient : la méthode (5), la taille de l'alphabet, $n$, l'ordre,
+le degré, puis les $d+1$ matrices $s^k\times s$ des $\beta_j$ (dans la base de Legendre,
+15 chiffres significatifs). Il est relu par \texttt{DRIMM -cf}, \texttt{PVALUEdmm},
+\texttt{PROBAword} et \texttt{PROBAlength}.
+
+%=====================================================================================
+\section{Vérifications et temps de calcul}
+
+\paragraph{Exactitude.} Sur des séquences simulées selon un modèle softmax d'ordre 1, on a
+comparé l'estimateur de DRIMM à un maximum de vraisemblance indépendant (PyTorch, L-BFGS en
+double précision, sans pénalité) :
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+degré & longueur & $\max|\hat\beta_{\text{DRIMM}}-\hat\beta_{\text{PyTorch}}|$
+ & log-vraisemblance (les deux) & $\max|\hat\beta-\beta|$ \\
+\midrule
+2 & $10^5$ & $1{,}4\cdot10^{-7}$ & $-122\,741{,}20$ & $0{,}13$ \\
+8 & $2\cdot10^5$ & $7{,}8\cdot10^{-7}$ & $-199\,341{,}27$ & $0{,}18$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Le modèle relu par \texttt{-cf} donne exactement la même log-vraisemblance, et AddressSanitizer
+ne détecte aucune erreur mémoire dans la classe.
+
+\paragraph{Intérêt pour les degrés élevés.} Sur la séquence simulée de longueur $2\cdot10^5$,
+estimée à l'ordre 2 et au degré 8, \texttt{-PolyM} donne une log-vraisemblance $-\infty$ (une
+transition observée reçoit une probabilité tronquée à 0), alors que \texttt{-Softmax} donne
+$-199\,173{,}66$.
+
+\paragraph{Temps de calcul.} Séquence de $10^6$ lettres, $s=4$, temps total du programme
+(lecture comprise, environ $0{,}16$~s) :
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+ & $d=1$ & $d=2$ & $d=8$ \\
+\midrule
+\texttt{-PolyM} (moindres carrés, $k=1,2,3$) & $0{,}17$--$0{,}60$~s & $0{,}18$--$0{,}61$~s & $0{,}31$--$0{,}75$~s \\
+\texttt{-Softmax} (maximum de vraisemblance, $k=1,2,3$) & $0{,}7$~s & $1{,}0$~s & $4{,}8$~s \\
+\bottomrule
+\end{tabular}
+\end{center}
+Le maximum de vraisemblance est plus lent que les moindres carrés explicites (facteur 1 à 15),
+mais reste rapide. Son intérêt n'est pas la vitesse : matrices toujours stochastiques,
+vraisemblance, AIC et BIC toujours définis, estimateur efficace.
+
+%=====================================================================================
+\section{Limites et prolongements}
+
+\begin{itemize}
+  \item La pénalité $\lambda=10^{-6}$ est fixée dans le code (argument par défaut des
+        constructeurs) ; une option en ligne de commande permettrait de l'utiliser comme vraie
+        régularisation (degrés élevés, séquences courtes).
+  \item Les erreurs-types ne sont pas encore calculées : elles s'obtiendraient directement à
+        partir de $H^{-1}$ au point final.
+  \item Le coût par itération croît comme $P^2=(d+1)^2(s-1)^2$ ; pour de très grands degrés ou
+        alphabets, une méthode de quasi-Newton serait plus économique.
+  \item On pourrait utiliser d'autres bases que les polynômes (splines, Bernstein) avec le même
+        algorithme : seule la fonction \texttt{legendre} change.
+\end{itemize}
+
+\end{document}

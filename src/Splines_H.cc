@@ -131,36 +131,12 @@ void Splines_H::alloc_a(double ***** Ma, double **** Ba)
 }
 
 //###################################################################################
-void Splines_H::alloc_r(double ***** Mr, double **** Br)
+void Splines_H::alloc_r(double **** Br)
 {
-  int m,u,v,i,j;
+  int m,u,v,i;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
   int dim=6;
-  for(m=0;m<_N;m++)
-    {
-      Mr[m] = new double *** [nbl];
-      for(u=0;u<nbl;u++)
-	{
-	  Mr[m][u] = new double ** [nbc];
-	  for(v=0;v<nbc;v++)
-	    {
-	      Mr[m][u][v]= new double * [dim];
-	      Mr[m][u][v][0]= new double [dim*dim];
-	      for(i=1;i<dim;i++)
-		{
-		  Mr[m][u][v][i] = Mr[m][u][v][i-1]+ dim;
-		}
-	      for(i=0;i<dim;i++)
-		{
-		  for(j=0;j<dim;j++)
-		    {
-		      Mr[m][u][v][i][j] = 0;
-		    }
-		}
-	    }
-	}
-    }
   for(m=0;m<_N;m++)
     {
       Br[m] = new double ** [nbl];
@@ -264,51 +240,6 @@ void Splines_H::alloc_sum_a(double *** sumMa, double **** sumBa)
 }
 
 //###################################################################################
-void Splines_H::alloc_sum_r(double *** sumMr, double **** sumBr)
-{
-  int m,u,v,i;
-  int nbc=_alphabet_size;
-  int nbl= int(pow(double(_alphabet_size),_order));
-
-  int sizeB=4;
-  int sizeM=7;
-  for(m=0;m<_N;m++)
-    {
-      sumMr[m] = new double * [nbl];
-      for(u=0;u<nbl;u++)
-	{
-	  sumMr[m][u]= new double [sizeM];	 	 
-	  for(i=0;i<sizeM;i++)
-	    {
-	      sumMr[m][u][i] = 0;
-	    }
-	}
-    }
-
-  for(m=0;m<_N;m++)
-    {
-      sumBr[m] = new double ** [nbl];
-     
-      for(u=0;u<nbl;u++)
-	{
-	  sumBr[m][u] = new double * [nbc];
-	  sumBr[m][u][0]= new double [nbc*sizeB];	 
-	  for(v=1;v<nbc;v++)
-	    {
-	      sumBr[m][u][v] = sumBr[m][u][v-1]+ sizeB;	     
-	    }
-	  for(v=0;v<nbc;v++)
-	    {
-	      for(i=0;i<sizeB;i++)
-		{
-		  sumBr[m][u][v][i] = 0;		  
-		}
-	    }
-	}
-    }
-}
-
-//###################################################################################
 void Splines_H::free_o(double **** Mo, double *** Bo)
 {
   int u,v;
@@ -332,7 +263,7 @@ void Splines_H::free_o(double **** Mo, double *** Bo)
 }
 
 //###################################################################################
-void Splines_H::free_ar(double ***** Ma, double **** Ba,double ***** Mr, double **** Br)
+void Splines_H::free_ar(double ***** Ma, double **** Ba, double **** Br)
 {
   int u,v,m;
   int nbc=_alphabet_size;
@@ -346,15 +277,11 @@ void Splines_H::free_ar(double ***** Ma, double **** Ba,double ***** Mr, double 
 	    {
 	      delete[] Ma[m][u][v][0];
 	      delete[] Ma[m][u][v];
-	      delete[] Mr[m][u][v][0];
-	      delete[] Mr[m][u][v];	   	    
 	    }
 	  delete[] Ma[m][u];
-	  delete[] Mr[m][u];
 	}
 
       delete[] Ma[m];
-      delete[] Mr[m];
     }
   for(m=0;m<_N;m++)
     {
@@ -389,7 +316,7 @@ void Splines_H::free_sum_o(double ** sumMo, double *** sumBo)
 }
 
 //###################################################################################
-void Splines_H::free_sum_ar(double *** sumMa, double **** sumBa,double *** sumMr, double **** sumBr)
+void Splines_H::free_sum_a(double *** sumMa, double **** sumBa)
 {
   int u,m;
   int nbl= int(pow(double(_alphabet_size),_order));
@@ -399,10 +326,8 @@ void Splines_H::free_sum_ar(double *** sumMa, double **** sumBa,double *** sumMr
       for(u=0;u<nbl;u++)
 	{
 	  delete[] sumMa[m][u];	
-	  delete[] sumMr[m][u];	  	  
 	}
       delete[] sumMa[m];
-      delete[] sumMr[m];
     }
   for(m=0;m<_N;m++)
     {
@@ -411,11 +336,8 @@ void Splines_H::free_sum_ar(double *** sumMa, double **** sumBa,double *** sumMr
 
 	  delete[] sumBa[m][u][0];
 	  delete[] sumBa[m][u];
-	  delete[] sumBr[m][u][0];
-	  delete[] sumBr[m][u];	  
 	}
       delete[] sumBa[m];
-      delete[] sumBr[m];
     }
 }
 
@@ -443,8 +365,8 @@ void Splines_H::init_alpha(long * tab, double ** alpha)
   int i,j;
   int nbM=_degree+1;
   double nd; 
-  //Warning nd = sequence size - 1
-  nd=double(_n)-1;
+  //DRIMM 2.7: knots normalized by n (2.5: n - 1, inconsistent with the data)
+  nd=double(_n);
    
   //Table of power of tab[i]
   //alpha[i][j]= (tab[j])^i/n^i
@@ -464,18 +386,19 @@ void Splines_H::init_alpha(long * tab, double ** alpha)
 }
 //###################################################################################
 
-void Splines_H::init_sums(const Sequence & seq, double ** sumMo, double *** sumBo, double *** sumMa, double **** sumBa,double *** sumMr, double **** sumBr, long ns) 
+void Splines_H::init_sums(const Sequence & seq, double ** sumMo, double *** sumBo, double *** sumMa, double **** sumBa, long ns) 
 {
   int u,v,t,k,i;
   int nbc=_alphabet_size;
   int nbM=_degree+1;
   
+  // DRIMM 2.7: seqlen = sequence length L = (model size) + 1 in all cases
   long seqlen= seq.tell_length();
   long * tab= new long [_N+1];
   double ** alpha = new double * [nbM];
   if(_model_size_given)
     {     
-      seqlen=double(ns);
+      seqlen=ns+1;
     }  
   double nd=double(seqlen)-1;
   init_tab(tab,seqlen);
@@ -530,10 +453,10 @@ void Splines_H::init_sums(const Sequence & seq, double ** sumMo, double *** sumB
 	    }
 	}
 
-      //sumMa and sumBa, sumMr and sumBr
+      //sumMa and sumBa
       for(k=0;k<_N;k++)
 	{
-	  for(t=tab[k]+1;(long)(t)<=tab[k+1];t++)
+	  for(t=((k==0)&&(_order>tab[0]+1))?_order:tab[k]+1;(long)(t)<=tab[k+1];t++) // DRIMM 2.7: first segment starts at t = order
 	    {  
 	      td= double(t);
 	      sumMa[k][0][0]+=2*1;
@@ -544,13 +467,6 @@ void Splines_H::init_sums(const Sequence & seq, double ** sumMo, double *** sumB
 	      sumMa[k][0][5]+=2*pow(td/nd,double(5));
 	      sumMa[k][0][6]+=2*pow(td/nd,double(6));
 		      
-	      sumMr[k][0][0]+=2*1;
-	      sumMr[k][0][1]+=2*td/nd;
-	      sumMr[k][0][2]+=2*pow(td/nd,double(2));
-	      sumMr[k][0][3]+=2*pow(td/nd,double(3));
-	      sumMr[k][0][4]+=2*pow(td/nd,double(4));
-	      sumMr[k][0][5]+=2*pow(td/nd,double(5));
-	      sumMr[k][0][6]+=2*pow(td/nd,double(6));
 
 	      for(v=0;v<nbc;v++)
 		{ 
@@ -562,10 +478,6 @@ void Splines_H::init_sums(const Sequence & seq, double ** sumMo, double *** sumB
 		      sumBa[k][0][v][2]+=2*pow(td/nd,double(2));
 		      sumBa[k][0][v][3]+=2*pow(td/nd,double(3));
 
-		      sumBr[k][0][v][0]+=2*1;
-		      sumBr[k][0][v][1]+=2*td/nd;
-		      sumBr[k][0][v][2]+=2*pow(td/nd,double(2));
-		      sumBr[k][0][v][3]+=2*pow(td/nd,double(3));
 		    }
 		}
 	    }
@@ -649,10 +561,10 @@ void Splines_H::init_sums(const Sequence & seq, double ** sumMo, double *** sumB
 	}
 
 
-      //sumMa and sumBa, sumMr and sumBr
+      //sumMa and sumBa
       for(k=0;k<_N;k++)
 	{
-	  for(t=tab[k]+1;(long)(t)<=tab[k+1];t++)
+	  for(t=((k==0)&&(_order>tab[0]+1))?_order:tab[k]+1;(long)(t)<=tab[k+1];t++) // DRIMM 2.7: first segment starts at t = order
 	    {  
 	      td= double(t);
 	      for(u=ud;u<uf;u++)
@@ -671,13 +583,6 @@ void Splines_H::init_sums(const Sequence & seq, double ** sumMo, double *** sumB
 		      sumMa[k][u-ud][5]+=2*pow(td/nd,double(5));
 		      sumMa[k][u-ud][6]+=2*pow(td/nd,double(6));
 		      
-		      sumMr[k][u-ud][0]+=2*1;
-		      sumMr[k][u-ud][1]+=2*td/nd;
-		      sumMr[k][u-ud][2]+=2*pow(td/nd,double(2));
-		      sumMr[k][u-ud][3]+=2*pow(td/nd,double(3));
-		      sumMr[k][u-ud][4]+=2*pow(td/nd,double(4));
-		      sumMr[k][u-ud][5]+=2*pow(td/nd,double(5));
-		      sumMr[k][u-ud][6]+=2*pow(td/nd,double(6));
 
 		      for(v=0;v<nbc;v++)
 			{ 
@@ -689,10 +594,6 @@ void Splines_H::init_sums(const Sequence & seq, double ** sumMo, double *** sumB
 			      sumBa[k][u-ud][v][2]+=2*pow(td/nd,double(2));
 			      sumBa[k][u-ud][v][3]+=2*pow(td/nd,double(3));
 
-			      sumBr[k][u-ud][v][0]+=2*1;
-			      sumBr[k][u-ud][v][1]+=2*td/nd;
-			      sumBr[k][u-ud][v][2]+=2*pow(td/nd,double(2));
-			      sumBr[k][u-ud][v][3]+=2*pow(td/nd,double(3));
 			    }
 			}	    	     
 		    }
@@ -715,7 +616,7 @@ void Splines_H::init_o(double **** Mo, double *** Bo, double ** sumMo, double **
   int nbl= int(pow(double(_alphabet_size),_order));
   int nbM=_degree+1;
 
-  double nd=double(_n)-1;
+  double nd=double(_n); // DRIMM 2.7 (2.5: n - 1)
   double ** alpha = new double * [nbM];
   init_alpha(_tab,alpha);
 
@@ -786,19 +687,31 @@ void Splines_H::solve_o(double **** Mo, double *** Bo)
 
 void Splines_H::init_a(double ***** Ma, double **** Ba,double *** sumMa, double **** sumBa, double *** Bo, double **** Br, int m, int ar)
 {
+  // DRIMM 2.7. ALLER, system m: estimation of segment m+1 under the constraints that its value
+  // and its derivative at the knot _tab[m+1] are those of the ESTIMATED segment m:
+  //   m = 0 : segment 0 given by the initialization Bo (first aller) or by the last retour Br[1];
+  //   m > 0 : segment m given by the solution Ba[m-1] of the previous aller system.
+  // In DRIMM 2.5 the constraints of system m+1 were computed from Ba[m] AFTER Ba[m] had been
+  // reset to the right-hand side sums (index shift), and those of system 1 were never set (0).
+  // The whole 6x6 matrix is also rebuilt, since dgesv overwrites it with its LU factors.
   int u,v,i,j;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
   int nbM=_degree+1;
-
-  double nd=double(_n)-1;
+  double nd=double(_n);
   double ** alpha = new double * [nbM];
   init_alpha(_tab,alpha);
-
   for(u=0;u<nbl;u++)
     {
       for(v=0;v<nbc;v++)
 	{
+	  for(i=0;i<6;i++)
+	    {
+	      for(j=0;j<6;j++)
+		{
+		  Ma[m][u][v][i][j]=0;
+		}
+	    }
 	  for(i=0;i<4;i++)
 	    {
 	      for(j=0;j<4;j++)
@@ -816,125 +729,21 @@ void Splines_H::init_a(double ***** Ma, double **** Ba,double *** sumMa, double 
 	      Ma[m][u][v][5][j]= j*alpha[j-1][m+1]/nd;
 	      Ma[m][u][v][j][5]= j*alpha[j-1][m+1]/nd;
 	    }
+	  // coefficients of the previous (already estimated) segment
+	  double * P;
+	  if(m==0)
+	    {
+	      P = (ar==0) ? Bo[u][v] : Br[1][u][v];
+	    }
+	  else
+	    {
+	      P = Ba[m-1][u][v];
+	    }
+	  Ba[m][u][v][4]=P[0]+P[1]*alpha[1][m+1]+P[2]*alpha[2][m+1]+P[3]*alpha[3][m+1];
+	  Ba[m][u][v][5]=P[1]*alpha[0][m+1]/nd+P[2]*2*alpha[1][m+1]/nd+P[3]*3*alpha[2][m+1]/nd;
 	  for(i=0;i<4;i++)
 	    {
 	      Ba[m][u][v][i]=sumBa[m+1][u][v][i];
-	    }
-	}
-    }
-  if(m==0)
-    {
-      if(ar==0)
-	{
-	  for(u=0;u<nbl;u++)
-	    {
-	      for(v=0;v<nbc;v++)
-		{   
-		  Ba[0][u][v][4]=Bo[u][v][0]+Bo[u][v][1]*alpha[1][1]+Bo[u][v][2]*alpha[2][1]+Bo[u][v][3]*alpha[3][1]; 
-		  Ba[0][u][v][5]=Bo[u][v][1]*alpha[0][1]/nd+Bo[u][v][2]*2*alpha[1][1]/nd+Bo[u][v][3]*3*alpha[2][1]/nd;
-		}
-	    }
-	}
-      else
-	{
-	  for(u=0;u<nbl;u++)
-	    {
-	      for(v=0;v<nbc;v++)
-		{   
-		  Ba[0][u][v][4]=Br[1][u][v][0]+Br[1][u][v][1]*alpha[1][1]
-		    +Br[1][u][v][2]*alpha[2][1]+Br[1][u][v][3]*alpha[3][1];
-		  
-		  Ba[0][u][v][5]=Br[1][u][v][1]*alpha[0][1]/nd
-		    +Br[1][u][v][2]*2*alpha[1][1]/nd + Br[1][u][v][3]*3*alpha[2][1]/nd;	 
-		}
-	    }
-	}
-    }
-  else
-    {
-      for(u=0;u<nbl;u++)
-	{
-	  for(v=0;v<nbc;v++)
-	    {
-	      Ba[m+1][u][v][4]=Ba[m][u][v][0]+Ba[m][u][v][1]*alpha[1][m+2]
-		+Ba[m][u][v][2]*alpha[2][m+2]
-		+Ba[m][u][v][3]*alpha[3][m+2];
-	      Ba[m+1][u][v][5]=Ba[m][u][v][1]*alpha[0][m+2]/nd
-		+Ba[m][u][v][2]*2*alpha[1][m+2]/nd
-		+Ba[m][u][v][3]*3*alpha[2][m+2]/nd;
-	    }
-	}
-    }
-  delete[] alpha[0];
-  delete[] alpha;
-}
-
-//###################################################################################
-void Splines_H::init_r(double ***** Mr, double **** Br,double *** sumMr, double **** sumBr,double **** Ba, int m)
-{
-  int u,v,i,j;
-  int nbc=_alphabet_size;
-  int nbl= int(pow(double(_alphabet_size),_order));
-  int nbM=_degree+1;
-
-  double nd=double(_n)-1;
-  double ** alpha = new double * [nbM];
-  init_alpha(_tab,alpha);
-
-  for(u=0;u<nbl;u++)
-    {	 
-      for(v=0;v<nbc;v++)
-	{
-	  for(i=0;i<4;i++)
-	    {
-	      for(j=0;j<4;j++)
-		{
-		  Mr[m][u][v][i][j]=sumMr[m-1][u][i+j];
-		}
-	    }
-	  for(j=0;j<4;j++)
-	    {
-	      Mr[m][u][v][4][j]=-alpha[j][m];
-	      Mr[m][u][v][j][4]=-alpha[j][m];
-	    }
-	  for(j=1;j<4;j++)
-	    {
-	      Mr[m][u][v][5][j]=-j*alpha[j-1][m]/nd;
-	      Mr[m][u][v][j][5]=-j*alpha[j-1][m]/nd;
-	    }
-	  for(i=0;i<4;i++)
-	    {
-	      Br[m][u][v][i]=sumBr[m-1][u][v][i];
-	    }
-	}
-    }
-  if(m==_N-1)
-    {
-      for(u=0;u<nbl;u++)
-	{
-	  for(v=0;v<nbc;v++)
-	    {     
-	      Br[_N-1][u][v][4]=-Ba[_N-2][u][v][0]-Ba[_N-2][u][v][1]*alpha[1][_N-1]
-		-Ba[_N-2][u][v][2]*alpha[2][_N-1]
-		-Ba[_N-2][u][v][3]*alpha[3][_N-1];
-	      Br[_N-1][u][v][5]=-Ba[_N-2][u][v][1]*alpha[0][_N-1]/nd
-		-Ba[_N-2][u][v][2]*2*alpha[1][_N-1]/nd
-		-Ba[_N-2][u][v][3]*3*alpha[2][_N-1]/nd;
-	    }
-	}
-    }
-  else
-    {
-      for(u=0;u<nbl;u++)
-	{
-	  for(v=0;v<nbc;v++)
-	    {
-	      Br[m-1][u][v][4]=-Br[m][u][v][0]-Br[m][u][v][1]*alpha[1][m-1]
-		-Br[m][u][v][2]*alpha[2][m-1]
-		-Br[m][u][v][3]*alpha[3][m-1];
-	      Br[m-1][u][v][5]=-Br[m][u][v][1]*alpha[0][m-1]/nd
-		-Br[m][u][v][2]*2*alpha[1][m-1]/nd
-		-Br[m][u][v][3]*3*alpha[2][m-1]/nd;
 	    }
 	}
     }
@@ -966,6 +775,174 @@ void Splines_H::solve(double ***** M, double **** B, int m)
 
 //###################################################################################
 
+//###################################################################################
+// DRIMM 2.7: two-sided "allers et retours" (block Gauss-Seidel).
+// The spline is C1 cubic, written on each segment k in the power basis (t/n)^j.
+// Updating "knot m" means re-estimating jointly the two segments m-1 and m adjacent to the
+// knot m, under the constraints that (i) they are C1 at the knot m, (ii) segment m-1 keeps the
+// value and derivative of segment m-2 at the knot m-1, (iii) segment m keeps those of segment
+// m+1 at the knot m+1. The two free parameters are thus the value and the derivative at the
+// knot m, estimated with the data of BOTH adjacent segments: the least squares criterion
+// decreases at each step and the iterations converge to the least squares estimator of the C1
+// cubic splines (the one-sided updates of DRIMM 2.5 use one segment only and diverge).
+// Initialization: segments 0 and 1 from Bo, then one (one-sided) ALLER: segment k (k >= 1) in
+// Ba[k-1]. At the end segment k (k <= N-2) is copied into Br[k+1] for the final assignment.
+void Splines_H::two_sided(double *** sumMa, double **** sumBa, double *** Bo, double **** Ba, double **** Br)
+{
+  int u,v,m,ar,sweep,mm,i,j,k;
+  int nbc=_alphabet_size;
+  int nbl= int(pow(double(_alphabet_size),_order));
+  int nbM=_degree+1;
+  double nd=double(_n);
+  double ** alpha = new double * [nbM];
+  init_alpha(_tab,alpha);
+  int dimmax=14;
+  double * K = new double [dimmax*dimmax];
+  double * B = new double [dimmax];
+  int * ipiv = new int [dimmax];
+  // copy of the segments: S[k][u][v][0..3]
+  double **** S = new double *** [_N];
+  for(k=0;k<_N;k++)
+    {
+      S[k] = new double ** [nbl];
+      for(u=0;u<nbl;u++)
+	{
+	  S[k][u] = new double * [nbc];
+	  for(v=0;v<nbc;v++)
+	    {
+	      S[k][u][v] = new double [4];
+	      for(j=0;j<4;j++)
+		{
+		  S[k][u][v][j] = (k==0) ? Bo[u][v][j] : Ba[k-1][u][v][j];
+		}
+	    }
+	}
+    }
+  for(ar=0;ar<_Nar;ar++)
+    {
+      for(sweep=0;sweep<2;sweep++)
+	{
+	  for(mm=0;mm<=_N;mm++)
+	    {
+	      m = (sweep==0) ? mm : _N-mm;
+	      int segL = m-1, segR = m;       // segments adjacent to the knot m
+	      int hasL = (segL>=0), hasR = (segR<=_N-1);
+	      int nseg = hasL + hasR;
+	      int first = hasL ? segL : segR; // index of the first unknown segment
+	      int nunk = 4*nseg;
+	      // constraints
+	      int ncons = 0;
+	      int cL = hasL && (segL>=1);     // segment m-1 tied to segment m-2 at knot m-1
+	      int cR = hasR && (segR<=_N-2);  // segment m tied to segment m+1 at knot m+1
+	      int cM = hasL && hasR;          // C1 at knot m
+	      ncons = 2*(cL+cR+cM);
+	      int dim = nunk+ncons;
+	      for(u=0;u<nbl;u++)
+		{
+		  for(v=0;v<nbc;v++)
+		    {
+		      for(i=0;i<dim*dim;i++) K[i]=0;
+		      for(i=0;i<dim;i++) B[i]=0;
+		      // least squares blocks (sums of (t/n)^(i+j), already multiplied by 2)
+		      for(int s=0;s<nseg;s++)
+			{
+			  int seg=first+s;
+			  for(i=0;i<4;i++)
+			    {
+			      for(j=0;j<4;j++)
+				{
+				  K[(4*s+i)+dim*(4*s+j)] = sumMa[seg][u][i+j];
+				}
+			      B[4*s+i] = sumBa[seg][u][v][i];
+			    }
+			}
+		      int row = nunk;
+		      // value and derivative rows at a knot q for the unknown segment s (sign sg)
+		      // c(q) = (1, a, a^2, a^3), c'(q) = (0, 1, 2a, 3a^2)/n with a = alpha_q
+		      if(cL)
+			{
+			  int q=m-1;
+			  double * P = S[segL-1][u][v];
+			  for(j=0;j<4;j++)
+			    {
+			      double cv=alpha[j][q], cd=(j>0) ? j*alpha[j-1][q]/nd : 0;
+			      K[row+dim*j]=cv; K[j+dim*row]=cv;
+			      K[(row+1)+dim*j]=cd; K[j+dim*(row+1)]=cd;
+			      B[row]+=P[j]*cv; B[row+1]+=P[j]*cd;
+			    }
+			  row+=2;
+			}
+		      if(cR)
+			{
+			  int q=m+1;
+			  int off = 4*(nseg-1);
+			  double * P = S[segR+1][u][v];
+			  for(j=0;j<4;j++)
+			    {
+			      double cv=alpha[j][q], cd=(j>0) ? j*alpha[j-1][q]/nd : 0;
+			      K[row+dim*(off+j)]=cv; K[(off+j)+dim*row]=cv;
+			      K[(row+1)+dim*(off+j)]=cd; K[(off+j)+dim*(row+1)]=cd;
+			      B[row]+=P[j]*cv; B[row+1]+=P[j]*cd;
+			    }
+			  row+=2;
+			}
+		      if(cM)
+			{
+			  int q=m;
+			  for(j=0;j<4;j++)
+			    {
+			      double cv=alpha[j][q], cd=(j>0) ? j*alpha[j-1][q]/nd : 0;
+			      K[row+dim*j]=cv; K[j+dim*row]=cv;
+			      K[row+dim*(4+j)]=-cv; K[(4+j)+dim*row]=-cv;
+			      K[(row+1)+dim*j]=cd; K[j+dim*(row+1)]=cd;
+			      K[(row+1)+dim*(4+j)]=-cd; K[(4+j)+dim*(row+1)]=-cd;
+			    }
+			  row+=2;
+			}
+		      int NN=dim, nrhs=1, lda=dim, ldb=dim, info;
+		      dgesv_( NN, nrhs, K, lda, ipiv, B, ldb, info );
+		      if(info==0)
+			{
+			  for(int s=0;s<nseg;s++)
+			    {
+			      for(j=0;j<4;j++)
+				{
+				  S[first+s][u][v][j]=B[4*s+j];
+				}
+			    }
+			}
+		    }
+		}
+	    }
+	}
+    }
+  // segments 0..N-2 in Br[1..N-1], segment N-1 in Ba[N-2]
+  for(k=0;k<_N;k++)
+    {
+      for(u=0;u<nbl;u++)
+	{
+	  for(v=0;v<nbc;v++)
+	    {
+	      for(j=0;j<4;j++)
+		{
+		  if(k<_N-1) Br[k+1][u][v][j]=S[k][u][v][j];
+		  else Ba[_N-2][u][v][j]=S[k][u][v][j];
+		}
+	      delete[] S[k][u][v];
+	    }
+	  delete[] S[k][u];
+	}
+      delete[] S[k];
+    }
+  delete[] S;
+  delete[] K;
+  delete[] B;
+  delete[] ipiv;
+  delete[] alpha[0];
+  delete[] alpha;
+}
+
+
 // Constructor 1 : 1 sequence.
 
 Splines_H::Splines_H
@@ -978,12 +955,12 @@ Splines_H::Splines_H
   int nbM=_degree+1;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
-  int i,j,c,m,ar;
-  _K=nbM*nbl*(nbc-1)*_N; 
+  int i,j,c,m;
+  _K=2*(_N+1)*nbl*(nbc-1); // DRIMM 2.7: C1 cubic splines (2.5: 4N)
   _Nar = Nar;
  
   _tab= new long [_N+1];
-  init_tab(_tab,_n);
+  init_tab(_tab,_n+1); // DRIMM 2.7: same knots as in init_sums
  
   //Allocation of matrices table
   _TM= new double *** [_N];
@@ -1011,10 +988,9 @@ Splines_H::Splines_H
   double **** Ba= new double *** [_N];
   alloc_a(Ma,Ba);
 
-  //M B retour
-  double ***** Mr= new double **** [_N];
+  //B retour
   double **** Br= new double *** [_N];
-  alloc_r(Mr,Br);
+  alloc_r(Br);
 
   //sumMo sumBo initialisation
   double ** sumMo= new double * [nbl];
@@ -1026,19 +1002,15 @@ Splines_H::Splines_H
   double **** sumBa= new double *** [_N];
   alloc_sum_a(sumMa,sumBa);
 
-  //sumMr sumBr retour
-  double *** sumMr= new double ** [_N];
-  double **** sumBr= new double *** [_N];
-  alloc_sum_r(sumMr,sumBr);
 
   //initialisation of sums
   if(n==0)
     {
-      init_sums(seq,sumMo,sumBo,sumMa,sumBa,sumMr,sumBr,_n);
+      init_sums(seq,sumMo,sumBo,sumMa,sumBa,_n);
     }
   else
     {
-      init_sums(seq,sumMo,sumBo,sumMa,sumBa,sumMr,sumBr,n);
+      init_sums(seq,sumMo,sumBo,sumMa,sumBa,n);
     }
   
   //Mo and Bo
@@ -1046,23 +1018,16 @@ Splines_H::Splines_H
   solve_o(Mo,Bo);
 
   //BOUCLE ALLER RETOUR
-  for(ar=0;ar<_Nar;ar++)
+  // DRIMM 2.7: two-sided allers et retours only (the one-sided allers et retours
+  // of DRIMM <= 2.5 diverge):
+  // one (one-sided) ALLER to initialize all the segments,
+  // then _Nar two-sided allers et retours
+  for(m=0;m<_N-1;m++)
     {
-      //ALLER
-      //Ma Ba 
-      for(m=0;m<_N-1;m++)
-  	{
-	  init_a(Ma,Ba,sumMa,sumBa,Bo,Br,m,ar);
-	  solve(Ma,Ba,m);
- 	}
-      //RETOUR  
-      //Mr Br
-      for(m=_N-1;m>0;m--)
-	{
-	  init_r(Mr,Br,sumMr,sumBr,Ba,m);
-	  solve(Mr,Br,m);
-	}
+      init_a(Ma,Ba,sumMa,sumBa,Bo,Br,m,0);
+      solve(Ma,Ba,m);
     }
+  two_sided(sumMa,sumBa,Bo,Ba,Br);
 
   //after the come-back 
   for(m=0;m<_N-1;m++)
@@ -1096,9 +1061,8 @@ Splines_H::Splines_H
   delete[] Mo;
   delete[] Bo;
  
-  //Ma and Mr, Ba and Br
-  free_ar(Ma,Ba,Mr,Br);
-  delete[] Mr;
+  //Ma, Ba and Br
+  free_ar(Ma,Ba,Br);
   delete[] Ma;
   delete[] Ba;
   delete[] Br;
@@ -1109,12 +1073,10 @@ Splines_H::Splines_H
   delete[] sumMo;
   delete[] sumBo;
 
-  //sumMa and sumMr, sumBa and sumBr
-  free_sum_ar(sumMa,sumBa,sumMr,sumBr);
+  //sumMa and sumBa
+  free_sum_a(sumMa,sumBa);
   delete[] sumMa;
-  delete[] sumMr;
   delete[] sumBa;
-  delete[] sumBr;
 }
 
 //###################################################################################
@@ -1131,12 +1093,12 @@ Splines_H::Splines_H
   int nbM=_degree+1;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
-  int i,j,c,m,ar;
-  _K=nbM*nbl*(nbc-1)*_N; 
+  int i,j,c,m;
+  _K=2*(_N+1)*nbl*(nbc-1); // DRIMM 2.7: C1 cubic splines (2.5: 4N)
   _Nar = Nar;
  
  _tab= new long [_N+1];
-  init_tab(_tab,_n);
+  init_tab(_tab,_n+1); // DRIMM 2.7: same knots as in init_sums
 
   //Allocation of matrices table
   _TM= new double *** [_N];
@@ -1201,10 +1163,9 @@ Splines_H::Splines_H
       double **** Ba= new double *** [_N];
       alloc_a(Ma,Ba);
       
-      //M B retour
-      double ***** Mr= new double **** [_N];
+      //B retour
       double **** Br= new double *** [_N];
-      alloc_r(Mr,Br);
+      alloc_r(Br);
       
       //sumMo sumBo initialisation
       double ** sumMo= new double * [nbl];
@@ -1216,19 +1177,15 @@ Splines_H::Splines_H
       double **** sumBa= new double *** [_N];
       alloc_sum_a(sumMa,sumBa);
       
-      //sumMr sumBr retour
-      double *** sumMr= new double ** [_N];
-      double **** sumBr= new double *** [_N];
-      alloc_sum_r(sumMr,sumBr);
 
       //initialisation of sums
       if(n==NULL)
 	{
-	  init_sums(seqset(ns),sumMo,sumBo,sumMa,sumBa,sumMr,sumBr,_n);
+	  init_sums(seqset(ns),sumMo,sumBo,sumMa,sumBa,_n);
 	}
       else
 	{
-	  init_sums(seqset(ns),sumMo,sumBo,sumMa,sumBa,sumMr,sumBr,n[ns]);
+	  init_sums(seqset(ns),sumMo,sumBo,sumMa,sumBa,n[ns]);
 	}
       
       //Mo and Bo
@@ -1236,23 +1193,16 @@ Splines_H::Splines_H
       solve_o(Mo,Bo);
       
       //BOUCLE ALLER RETOUR
-      for(ar=0;ar<_Nar;ar++)
+      // DRIMM 2.7: two-sided allers et retours only (the one-sided allers et retours
+      // of DRIMM <= 2.5 diverge):
+      // one (one-sided) ALLER to initialize all the segments,
+      // then _Nar two-sided allers et retours
+      for(m=0;m<_N-1;m++)
 	{
-	  //ALLER
-	  //Ma Ba 
-	  for(m=0;m<_N-1;m++)
-	    {
-	      init_a(Ma,Ba,sumMa,sumBa,Bo,Br,m,ar);
-	      solve(Ma,Ba,m);
-	    }
-	  //RETOUR  
-	  //Mr Br
-	  for(m=_N-1;m>0;m--)
-	    {
-	      init_r(Mr,Br,sumMr,sumBr,Ba,m);
-	      solve(Mr,Br,m);
-	    }
+	  init_a(Ma,Ba,sumMa,sumBa,Bo,Br,m,0);
+	  solve(Ma,Ba,m);
 	}
+      two_sided(sumMa,sumBa,Bo,Ba,Br);
 	  	  
       //after the come-back 
       for(m=0;m<_N-1;m++)
@@ -1285,9 +1235,8 @@ Splines_H::Splines_H
       delete[] Mo;
       delete[] Bo;
  
-      //Ma and Mr, Ba and Br
-      free_ar(Ma,Ba,Mr,Br);
-      delete[] Mr;
+      //Ma, Ba and Br
+      free_ar(Ma,Ba,Br);
       delete[] Ma;
       delete[] Ba;
       delete[] Br;
@@ -1298,12 +1247,10 @@ Splines_H::Splines_H
       delete[] sumMo;
       delete[] sumBo;
 
-      //sumMa and sumMr, sumBa and sumBr
-      free_sum_ar(sumMa,sumBa,sumMr,sumBr);
+      //sumMa and sumBa
+      free_sum_a(sumMa,sumBa);
       delete[] sumMa;
-      delete[] sumMr;
       delete[] sumBa;
-      delete[] sumBr;
     }//end seqloop
 
   //Divide _TM by the number of sequences
@@ -1350,12 +1297,12 @@ Splines_H::Splines_H
   int nbM=_degree+1;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
-  int i,j,c,m,ar;
-  _K=nbM*nbl*(nbc-1)*_N; 
+  int i,j,c,m;
+  _K=2*(_N+1)*nbl*(nbc-1); // DRIMM 2.7: C1 cubic splines (2.5: 4N)
   _Nar = Nar;
 
   _tab= new long [_N+1];
-  init_tab(_tab,_n);
+  init_tab(_tab,_n+1); // DRIMM 2.7: same knots as in init_sums
 
   //Allocation of matrices table
   _TM= new double *** [_N];
@@ -1399,10 +1346,9 @@ Splines_H::Splines_H
   double **** Ba= new double *** [_N];
   alloc_a(Ma,Ba);
       
-  //M B retour
-  double ***** Mr= new double **** [_N];
+  //B retour
   double **** Br= new double *** [_N];
-  alloc_r(Mr,Br);
+  alloc_r(Br);
       
   //sumMo sumBo initialisation
   double ** sumMo= new double * [nbl];
@@ -1414,10 +1360,6 @@ Splines_H::Splines_H
   double **** sumBa= new double *** [_N];
   alloc_sum_a(sumMa,sumBa);
       
-  //sumMr sumBr retour
-  double *** sumMr= new double ** [_N];
-  double **** sumBr= new double *** [_N];
-  alloc_sum_r(sumMr,sumBr);
 
   int ns;
   int nbs=seqset.tell_nb_sequence();   
@@ -1427,11 +1369,11 @@ Splines_H::Splines_H
      //initialisation of sums
       if(n==NULL)
 	{
-	  init_sums(seqset(ns),sumMo,sumBo,sumMa,sumBa,sumMr,sumBr,_n);
+	  init_sums(seqset(ns),sumMo,sumBo,sumMa,sumBa,_n);
 	}
       else
 	{
-	  init_sums(seqset(ns),sumMo,sumBo,sumMa,sumBa,sumMr,sumBr,n[ns]);
+	  init_sums(seqset(ns),sumMo,sumBo,sumMa,sumBa,n[ns]);
 	}
     }
   //Mo and Bo
@@ -1439,23 +1381,16 @@ Splines_H::Splines_H
   solve_o(Mo,Bo);
       
   //BOUCLE ALLER RETOUR
-  for(ar=0;ar<_Nar;ar++)
+  // DRIMM 2.7: two-sided allers et retours only (the one-sided allers et retours
+  // of DRIMM <= 2.5 diverge):
+  // one (one-sided) ALLER to initialize all the segments,
+  // then _Nar two-sided allers et retours
+  for(m=0;m<_N-1;m++)
     {
-      //ALLER
-      //Ma Ba 
-      for(m=0;m<_N-1;m++)
-	{
-	  init_a(Ma,Ba,sumMa,sumBa,Bo,Br,m,ar);
-	  solve(Ma,Ba,m);
-	}
-      //RETOUR  
-      //Mr Br
-      for(m=_N-1;m>0;m--)
-	{
-	  init_r(Mr,Br,sumMr,sumBr,Ba,m);
-	  solve(Mr,Br,m);
-	}
+      init_a(Ma,Ba,sumMa,sumBa,Bo,Br,m,0);
+      solve(Ma,Ba,m);
     }
+  two_sided(sumMa,sumBa,Bo,Ba,Br);
 	  	  
   //after the come-back 
   for(m=0;m<_N-1;m++)
@@ -1488,9 +1423,8 @@ Splines_H::Splines_H
   delete[] Mo;
   delete[] Bo;
  
-  //Ma and Mr, Ba and Br
-  free_ar(Ma,Ba,Mr,Br);
-  delete[] Mr;
+  //Ma, Ba and Br
+  free_ar(Ma,Ba,Br);
   delete[] Ma;
   delete[] Ba;
   delete[] Br;
@@ -1501,12 +1435,10 @@ Splines_H::Splines_H
   delete[] sumMo;
   delete[] sumBo;
 
-  //sumMa and sumMr, sumBa and sumBr
-  free_sum_ar(sumMa,sumBa,sumMr,sumBr);
+  //sumMa and sumBa
+  free_sum_a(sumMa,sumBa);
   delete[] sumMa;
-  delete[] sumMr;
   delete[] sumBa;
-  delete[] sumBr;
 }
 
 
@@ -1532,7 +1464,7 @@ Splines_H::Splines_H(char * config_file)
   int nbl= int(pow(double(_alphabet_size),_order));
 
   _tPi=_alphabet_size * int(pow(double(_alphabet_size),_order));
-  _K=nbM*nbl*(nbc-1)*2*_N; 
+  _K=2*(_N+1)*nbl*(nbc-1); // DRIMM 2.7
 
   int c,i,j,m;
   
@@ -1748,10 +1680,11 @@ double Splines_H::Pi(int t, int i, int j)
   //Warning: we divide by sequence size - 1
   //Warning convert double to int...
   double k;
-  int nseg=t/(_n/_N);
-  if(nseg==_N)
+  // DRIMM 2.7: segment of t given by the knots _tab used for the estimation
+  int nseg=0;
+  while(nseg<_N-1 && (long)(t)>_tab[nseg+1])
     {
-      nseg=nseg-1;
+      nseg++;
     }
   //if(_n%2==1)
   //  {

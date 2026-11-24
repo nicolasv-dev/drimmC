@@ -562,10 +562,13 @@ Polynomial::Polynomial
   
   normalize_TM(_TM);
 
+  //DRIMM 2.7: TM[c] and TM were not freed (memory leak)
   for (c=0;c<_nbM;c++)
     {
       delete[] TM[c][0];
+      delete[] TM[c];
     }
+  delete[] TM;
 }
 
 //###################################################################################

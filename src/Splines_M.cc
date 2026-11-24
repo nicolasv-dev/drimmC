@@ -149,10 +149,12 @@ void Splines_M::init_sum(const Sequence & seq, double *** sumM, double **** sumB
   int nbc=_alphabet_size;
   int i,j,k,t,u,v;
   int size=2*_degree+1;
+  // DRIMM 2.7: "seqlen" is the sequence length L = (model size) + 1 in all cases
+  // (2.5 used the model size when it was given and the length otherwise).
   long seqlen= seq.tell_length();
   if(_model_size_given)
     {     
-      seqlen=double(ns);
+      seqlen=ns+1;
     }  
   long * tab= new long [_N+1];
   init_tab(tab,seqlen);  
@@ -161,7 +163,7 @@ void Splines_M::init_sum(const Sequence & seq, double *** sumM, double **** sumB
     {
       //Initialisation of sumM and sumB
       double td, nd; 
-      //Warning nd = sequence size - 1
+      //DRIMM 2.7: positions normalized by the model size n = L - 1
       nd=double(seqlen)-1;
       double pt;
 
@@ -233,7 +235,7 @@ void Splines_M::init_sum(const Sequence & seq, double *** sumM, double **** sumB
       int uf=ud+int(pow(double(_alphabet_size),i));
 
       double td, nd; 
-      //Warning nd = sequence size - 1
+      //DRIMM 2.7: positions normalized by the model size n = L - 1
       nd=double(seqlen)-1;
       double pt;
 
@@ -328,8 +330,8 @@ void Splines_M::init_table(double *** sumM, double **** sumB, double *** M, doub
 
   //Table of power of tab[i]
   double nd; 
-  //Warning nd = sequence size - 1
-  nd=double(_n)-1;
+  //DRIMM 2.7: knots normalized by n (2.5: n - 1, inconsistent with the data)
+  nd=double(_n);
   //alpha[i][j]= (tab[j])^i/n^i
   double ** alpha = new double * [nbM];
   alpha[0]= new double [nbM*(_N+1)];
@@ -503,10 +505,10 @@ Splines_M::Splines_M (const Sequence & seq, int degree, int N, long n)
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
   int i,j,c,m,u,v;
-  _K=nbl*(nbc-1)*_N*(d+1); 
+  _K=nbl*(nbc-1)*(_N+d); // DRIMM 2.7: (N-1)d continuity constraints (2.5: N(d+1))
   
   _tab= new long [_N+1];
-  init_tab(_tab,_n);
+  init_tab(_tab,_n+1); // DRIMM 2.7: same knots as in init_sum
  
   //Allocation of matrices table
   _TM= new double *** [_N];
@@ -593,12 +595,12 @@ Splines_M::Splines_M (const SequenceSet & seqset, int degree, int N, long * n)  
   int nbM=_degree+1;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
-  _K=nbl*(nbc-1)*_N*(d+1); 
+  _K=nbl*(nbc-1)*(_N+d); // DRIMM 2.7: (N-1)d continuity constraints (2.5: N(d+1))
   
   int i,j,c,m,u,v;
 
   _tab= new long [_N+1];
-  init_tab(_tab,_n);
+  init_tab(_tab,_n+1); // DRIMM 2.7: same knots as in init_sum
 
   //Allocation of matrices table: mean of  Pi_t
   _TM= new double *** [_N];
@@ -632,6 +634,8 @@ Splines_M::Splines_M (const SequenceSet & seqset, int degree, int N, long * n)  
 	  init_sum(seqset(ns),sumM,sumB,n[ns]);
 	}
 
+      //DRIMM 2.7: the system was not built in 2.5 (singular system, option -sm)
+      init_table(sumM,sumB,M,B);
       //Solve the system
       solve_systeme(M,B);
 
@@ -728,12 +732,12 @@ Splines_M::Splines_M (int degree, const SequenceSet & seqset, int N, long * n)  
   int nbM=_degree+1;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
-  _K=nbl*(nbc-1)*_N*(d+1); 
+  _K=nbl*(nbc-1)*(_N+d); // DRIMM 2.7: (N-1)d continuity constraints (2.5: N(d+1))
  
   int i,j,c,m,u,v;
 
   _tab= new long [_N+1];
-  init_tab(_tab,_n);
+  init_tab(_tab,_n+1); // DRIMM 2.7: same knots as in init_sum
 
   //Allocation of matrices table: mean of  Pi_t
   _TM= new double *** [_N];
@@ -834,7 +838,7 @@ Splines_M::Splines_M(char * config_file)
   int nbl= int(pow(double(_alphabet_size),_order));
 
   _tPi=_alphabet_size * int(pow(double(_alphabet_size),_order));
-  _K=nbl*(nbc-1)*_N*nbM; 
+  _K=nbl*(nbc-1)*(_N+_degree); // DRIMM 2.7
  
 
   int i,j,k,m;
@@ -1020,10 +1024,11 @@ double Splines_M::Pi(int t, int i, int j)
   //Warning: we divide by sequence size - 1
   //Warning convert double to int...
   double k;
-  int nseg=t/(_n/_N);
-  if(nseg==_N)
+  // DRIMM 2.7: segment of t given by the knots _tab used for the estimation
+  int nseg=0;
+  while(nseg<_N-1 && (long)(t)>_tab[nseg+1])
     {
-      nseg=nseg-1;
+      nseg++;
     }
   //if(_n%2==1)
   //  {

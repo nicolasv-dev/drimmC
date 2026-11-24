@@ -80,10 +80,10 @@ Automate creer_automate(char* pattern, char* alphabet, int ordre, int* nbe) {
     for (int i = 0 ; i < asize ; ++i) {
       m[l-1] = alphabet[i]; 
       int j = (k==nb_etats-1?(k-1):k)+1;
-      int min = (l<(long)(strlen(mots[j])?l:strlen(mots[j])));
+      int min = (l<(long)strlen(mots[j])?l:(int)strlen(mots[j]));
       while (j >= 0 && strncmp(m+l-min, mots[j]+strlen(mots[j])-min, min) != 0) {
         --j;
-        if (j >= 0) min = (l<(long)(strlen(mots[j])?l:strlen(mots[j])));
+        if (j >= 0) min = (l<(long)strlen(mots[j])?l:(int)strlen(mots[j]));
       }
       a[k].cibles[i] = j; 
     }

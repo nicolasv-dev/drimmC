@@ -1,0 +1,295 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{hyperref}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remarque}{Remarque}
+\theoremstyle{definition}
+\newtheorem{definition}{Définition}
+
+\floatname{algorithm}{Algorithme}
+\renewcommand{\algorithmicrequire}{\textbf{Entrée :}}
+\renewcommand{\algorithmicensure}{\textbf{Sortie :}}
+\algrenewcommand\algorithmicfor{\textbf{pour}}
+\algrenewcommand\algorithmicdo{\textbf{faire}}
+\algrenewcommand\algorithmicreturn{\textbf{retourner}}
+
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\Nobs}{N_{\mathrm{obs}}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cA}{\mathcal{A}}
+
+\title{P-values exactes d'exceptionnalité de mots\\ dans les modèles de Markov dérivants :\\
+adaptation de l'algorithme FMCI de Nuel (2006)}
+\author{Note interne DRIMM}
+\date{24 novembre 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+L'algorithme de calcul de p-value de sur-représentation de Nuel (2006, algorithme 4over)
+repose sur l'homogénéité du modèle : il accumule une somme $\sum_\beta R^\beta v$ dont chaque terme
+correspond, dans un modèle dérivant, à un point de départ différent dans la séquence. Sa
+transposition directe dans PVALUEdmm (DRIMM) donnait donc des p-values fausses, comme
+l'avait observé G.~Brelurut. Nous donnons une récurrence arrière exacte pour les deux queues
+(sur- et sous-représentation), de même complexité que l'algorithme original, sans
+soustraction, et la formule exacte de l'espérance. Ces résultats sont implémentés dans
+DRIMM~2.7 et validés par énumération exhaustive et par simulation.
+\end{abstract}
+
+\section{Cadre}
+
+Soit $\cA$ un alphabet de taille $A$ et $w=w_1\cdots w_h$ un mot. On considère un modèle
+de Markov dérivant (DMM) d'ordre $m\ge 1$ et de taille $n$ engendrant une séquence
+$X_0X_1\cdots X_n$ de $n+1$ lettres :
+\begin{itemize}
+\item les $m$ premières lettres $(X_0,\dots,X_{m-1})$ suivent la loi $\mu$, loi stationnaire
+de la matrice $\Pi_0$ (convention de DRIMM) ;
+\item pour $t=m,\dots,n$, $\PP(X_t=b\mid X_{t-m}\cdots X_{t-1}=c)=\pi_t(c,b)$, où
+$\Pi_t=\Pi_{t/n}$ est la matrice de transition à la position $t$ (polynôme ou spline en $t/n$).
+\end{itemize}
+On note $N_n$ le nombre d'occurrences (chevauchantes) de $w$ dans $X_0\cdots X_n$ et
+$\Nobs$ le nombre observé. Les p-values sont
+\[
+p_{\mathrm{sur}}=\PP(N_n\ge \Nobs)\quad\text{si } \Nobs\ge\E(N_n),\qquad
+p_{\mathrm{sous}}=\PP(N_n\le \Nobs)\quad\text{sinon.}
+\]
+On suppose $h>m$ : une occurrence ne peut pas être entièrement contenue dans les $m$
+premières lettres.
+
+\section{Automate et chaîne imbriquée (FMCI)}
+
+Comme dans Nuel (2006, §4.2), on construit l'automate déterministe qui reconnaît $\cA^*w$.
+Ses états sont les $A^m$ mots de longueur $m$ et les préfixes $w_1\cdots w_k$ de $w$,
+$m<k\le h$ ; l'état final est $w$ lui-même. La fonction de transition $\delta(s,b)$ associe
+à l'état $s$ et à la lettre $b$ le plus long suffixe de $sb$ qui soit un état.
+Chaque état $s$ se termine par un contexte $\mathrm{ctx}(s)\in\cA^m$ (ses $m$ dernières
+lettres). On pose $S_{m-1}=X_0\cdots X_{m-1}$ et $S_t=\delta(S_{t-1},X_t)$. Alors
+$(S_t)_{m-1\le t\le n}$ est une chaîne de Markov \emph{non homogène} sur l'ensemble fini
+$\cS$ des états, et
+\[
+N_n=\#\{t\in\{m,\dots,n\} : S_t=w\}.
+\]
+À la position $t$, sa matrice de transition se décompose en $T_t=P_t+Q_t$ avec
+\[
+P_t(s,s')=\sum_{b:\ \delta(s,b)=s'\ne w}\pi_t(\mathrm{ctx}(s),b),\qquad
+Q_t(s,s')=\sum_{b:\ \delta(s,b)=s'= w}\pi_t(\mathrm{ctx}(s),b).
+\]
+$Q_t$ contient les transitions qui complètent une occurrence. Les supports de $P_t$ et
+$Q_t$ ne dépendent pas de $t$ ; seuls les coefficients $\pi_t$ changent. Le nombre total
+$\zeta$ de coefficients non nuls de $P_t+Q_t$ vaut $|\cS|\,A$.
+
+\section{L'algorithme de Nuel et pourquoi il échoue pour un DMM}
+
+En notant $a$ le seuil, Nuel imbrique le couple (état, nombre d'occurrences) dans une chaîne
+de matrice
+\[
+\Pi=\begin{pmatrix} R & v\\ 0 & 1\end{pmatrix},\qquad
+R=\begin{pmatrix}
+P & Q & & \\
+  & P & \ddots & \\
+  &   & \ddots & Q\\
+  &   &        & P
+\end{pmatrix},
+\]
+où l'état absorbant correspond à « au moins $a$ occurrences » et $v$ ne contient $Q\one$
+que dans le dernier bloc. Pour la sur-représentation, l'algorithme 4over calcule
+\begin{equation}\label{eq:nuel}
+p=\mu^\top\Big[\sum_{\beta=0}^{n-m} R^\beta v\Big]_{\text{bloc } 0},
+\end{equation}
+en accumulant $z\leftarrow z+x$ après chaque produit $x\leftarrow Rx$. Le terme $R^\beta v$
+est la probabilité que l'absorption ait lieu exactement au pas $\beta+1$.
+
+Dans un modèle homogène, ce terme ne dépend que du nombre de pas, pas de la position de
+départ, d'où la validité de \eqref{eq:nuel}. Dans un modèle dérivant, la probabilité d'être
+absorbé au pas $\beta+1$ en partant de la position $m-1$ s'écrit
+$R_m R_{m+1}\cdots R_{m+\beta-1}\,v_{m+\beta}$. Or l'implémentation d'origine produit, à
+l'itération $\beta$, le produit $R_{n'-\beta}\cdots R_{n'}\,v_{n'}$ (avec $n'=n-3$ fixé) :
+ce terme se termine toujours à la même position et part d'une position qui varie avec $\beta$, alors qu'on le multiplie toujours par la loi initiale $\mu$ en
+position $0$. C'est exactement l'incohérence d'indices relevée par G.~Brelurut : dans son
+exemple ($n=3$), l'identification des positions $A,B,C$ n'est possible que pour $\Nobs=3$,
+c'est-à-dire lorsque toutes les transitions sont imposées et que leur ordre n'importe plus.
+
+Nuel (2006, §2.3) indique la bonne écriture dans le cas hétérogène :
+\[
+\sum_{\beta} R_m\cdots R_{m+\beta-1}v_{m+\beta}
+=v_m+R_m\Big(v_{m+1}+R_{m+1}\big(v_{m+2}+\cdots\big)\Big),
+\]
+qui se calcule de la droite vers la gauche, sans mémoriser les produits. La section
+suivante explicite cette récurrence par blocs. Contrairement à ce que nous craignions, il
+n'est donc pas nécessaire de garder tous les calculs en mémoire.
+
+\section{Récurrences arrière exactes}
+
+\begin{definition}
+Pour $t\in\{m-1,\dots,n\}$, $s\in\cS$ et $r\ge 0$, on note $N_{(t,n]}$ le nombre
+d'occurrences qui se terminent aux positions $t+1,\dots,n$, et
+\[
+G_r(t,s)=\PP\big(N_{(t,n]}\ge r\mid S_t=s\big),\qquad
+F_r(t,s)=\PP\big(N_{(t,n]}\le r\mid S_t=s\big).
+\]
+\end{definition}
+
+\begin{proposition}\label{prop:rec}
+On a les conditions terminales $G_0(\cdot,\cdot)\equiv 1$, $G_r(n,\cdot)=0$ pour $r\ge 1$,
+$F_{-1}\equiv 0$ et $F_r(n,\cdot)=1$ pour $r\ge 0$. Pour $t=n,n-1,\dots,m$ et $r\ge 1$
+(respectivement $r\ge 0$) :
+\begin{align}
+G_r(t-1,\cdot)&=P_t\,G_r(t,\cdot)+Q_t\,G_{r-1}(t,\cdot),\label{eq:G}\\
+F_r(t-1,\cdot)&=P_t\,F_r(t,\cdot)+Q_t\,F_{r-1}(t,\cdot).\label{eq:F}
+\end{align}
+Les p-values s'en déduisent :
+\[
+p_{\mathrm{sur}}=\sum_{c\in\cA^m}\mu(c)\,G_{\Nobs}(m-1,c),\qquad
+p_{\mathrm{sous}}=\sum_{c\in\cA^m}\mu(c)\,F_{\Nobs}(m-1,c).
+\]
+\end{proposition}
+
+\begin{proof}
+On conditionne par la transition $S_{t-1}\to S_t$ et on applique la propriété de Markov
+(non homogène) de $(S_t)$. Si $S_t\ne w$, il faut encore $r$ occurrences après $t$ ; si
+$S_t=w$, une occurrence vient de se terminer en $t$ et il n'en faut plus que $r-1$. Comme
+$N_n=N_{(m-1,n]}$ (puisque $h>m$) et que $S_{m-1}=X_0\cdots X_{m-1}\sim\mu$, on obtient
+les deux formules finales.
+\end{proof}
+
+\begin{remarque}
+Pour $G$, le niveau $r=1$ reçoit à chaque pas le terme source $Q_t\one$ (car $G_0\equiv1$).
+C'est exactement le vecteur $v_t$ de Nuel, et la récurrence \eqref{eq:G} sur le vecteur
+$(G_{\Nobs},\dots,G_1)$ est l'écriture de Horner $v_t+R_t(\cdots)$ ci-dessus. Dans le cas
+homogène, la déplier redonne \eqref{eq:nuel}. Pour $F$, l'algorithme 4under de Nuel
+calcule déjà un produit $R_m\cdots R_n\one$ : il est valable pour un DMM à condition
+d'utiliser $\Pi_t$ à la bonne position.
+\end{remarque}
+
+\begin{algorithm}[ht]
+\caption{p-value exacte de sur-représentation dans un DMM}\label{algo:sur}
+\begin{algorithmic}[1]
+\Require $P_t,Q_t$ (creux, support fixe), $\mu$, $\Nobs\ge1$
+\State $x_r\gets 0\in\mathbb{R}^{|\cS|}$ pour $r=1,\dots,\Nobs$
+\For{$t=n,n-1,\dots,m$}
+  \State $y_r\gets x_r$ pour $r=1,\dots,\Nobs$
+  \State $x_1\gets P_t\,y_1+Q_t\,\one$
+  \For{$r=2,\dots,\Nobs$} $x_r\gets P_t\,y_r+Q_t\,y_{r-1}$
+  \EndFor
+\EndFor
+\State \Return $p_{\mathrm{sur}}=\sum_c\mu(c)\,x_{\Nobs}(c)$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[ht]
+\caption{p-value exacte de sous-représentation dans un DMM}\label{algo:sous}
+\begin{algorithmic}[1]
+\Require $P_t,Q_t$, $\mu$, $\Nobs\ge0$
+\State $x_r\gets \one$ pour $r=0,\dots,\Nobs$
+\For{$t=n,n-1,\dots,m$}
+  \State $y_r\gets x_r$ pour $r=0,\dots,\Nobs$
+  \State $x_0\gets P_t\,y_0$
+  \For{$r=1,\dots,\Nobs$} $x_r\gets P_t\,y_r+Q_t\,y_{r-1}$
+  \EndFor
+\EndFor
+\State \Return $p_{\mathrm{sous}}=\sum_c\mu(c)\,x_{\Nobs}(c)$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Complexité et stabilité.} Les deux algorithmes font $n-m+1$ pas, chacun en
+$O(\Nobs\,\zeta)$ opérations. La mémoire est en $O(\Nobs\,|\cS|)$ : c'est la complexité de
+Nuel, sans stockage des matrices ni des produits. Seuls les coefficients non nuls de $\Pi_t$
+sont évalués à chaque pas. Tous les termes sont positifs : il n'y a ni soustraction ni
+passage par $1-p$, donc les très petites p-values gardent leur précision relative (au
+seuil de sous-dépassement près, comme chez Nuel).
+
+\section{Espérance exacte}
+
+Le choix de la queue repose sur $\E(N_n)$. Avec $\nu_t$ la loi de
+$(X_{t-m+1},\dots,X_t)$, définie par
+\[
+\nu_{m-1}=\mu,\qquad \nu_t(c_2\cdots c_m b)=\sum_{c_1\in\cA}\nu_{t-1}(c_1\cdots c_m)\,
+\pi_t(c_1\cdots c_m,b),
+\]
+on a, pour $h>m$,
+\[
+\E(N_n)=\sum_{i=0}^{n-h+1}\nu_{i+m-1}(w_1\cdots w_m)\prod_{k=m+1}^{h}
+\pi_{i+k-1}(w_{k-m}\cdots w_{k-1},w_k).
+\]
+L'ancienne fonction remplaçait $\nu_t$ par la loi stationnaire de $\Pi_t$ et ne sommait que
+sur $n$ lettres. Le calcul exact coûte $O\big(n(A^{m+1}+h)\big)$.
+
+\section{Validation numérique}
+
+\paragraph{Exemple de G.~Brelurut.} Alphabet $\{a,b\}$, ordre $1$, degré $1$, $n=3$
+(4 lettres), mot $aa$, avec
+$\Pi_0=\begin{pmatrix}0.9&0.1\\0.3&0.7\end{pmatrix}$ et
+$\Pi_1=\begin{pmatrix}0.2&0.8\\0.6&0.4\end{pmatrix}$.
+L'énumération des $2^4$ séquences donne la loi $\PP(N_3=k)=0.4167,\ 0.358,\ 0.182,\ 0.0433$
+pour $k=0,\dots,3$.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Quantité & Exacte & DRIMM 2.5 & DRIMM 2.7\\
+\midrule
+$\E(N_3)$ & 0.852 & 0.736 & 0.852\\
+$\PP(N_3\le 0)$ & 0.4167 & 0.275 & 0.4167\\
+$\PP(N_3\ge 1)$ & 0.5833 & 0.0675 & 0.5833\\
+$\PP(N_3\ge 2)$ & 0.2253 & 0.675 & 0.2253\\
+$\PP(N_3\ge 3)$ & 0.0433 & 0 & 0.0433\\
+\bottomrule
+\end{tabular}
+\caption{Exemple de G.~Brelurut : valeurs exactes et valeurs calculées par PVALUEdmm.}
+\end{table}
+
+\paragraph{Tests systématiques.} On a tiré des DMM polynomiaux aléatoires (en ne gardant que
+ceux dont toutes les $\Pi_t$ sont positives), d'ordre 1 à 3 et de degré 1 ou 2, sur
+$\{a,b\}$ et $\{a,c,g,t\}$, avec des mots auto-chevauchants ou non. Sur 185 couples
+(mot, $\Nobs$) comparés à l'énumération exhaustive, l'écart relatif maximal est $7\cdot10^{-6}$,
+soit l'arrondi d'affichage à six chiffres. L'espérance est exacte au même niveau.
+Pour une séquence de longueur $n=3000$ à forte dérive, les p-values des mots $aa$, $aca$
+et $cgc$ (sur- et sous-représentation, environ $\pm2.5$ écarts-types) sont compatibles avec
+$2\cdot10^5$ simulations. Chaque calcul prend environ $0.1$~s.
+
+\section{Corrections apportées au code (DRIMM 2.7)}
+
+\begin{enumerate}
+\item \texttt{pvalue\_dmm.cc}, sur-représentation : l'algorithme~\ref{algo:sur} remplace
+l'accumulation \eqref{eq:nuel}.
+\item \texttt{pvalue\_dmm.cc}, les deux queues : les positions parcourues sont
+$t=n,\dots,m$ (avant : $n-2,\dots,0$ ; la sur-représentation utilisait deux fois $n-3$ et
+jamais $n-1$ ni $n$).
+\item \texttt{automate.cc} : à cause d'un parenthésage erroné, la longueur de suffixe
+comparée valait toujours $0$, si bien que \texttt{strncmp} réussissait toujours. Les liens
+d'échec de l'automate n'étaient donc jamais suivis : un état préfixe passait au préfixe
+suivant quelle que soit la lettre lue, et l'état final bouclait sur lui-même en comptant une
+occurrence. Ce bug faussait les p-values \emph{même pour un modèle homogène} dès
+$\Nobs\ge2$.
+\item \texttt{Word.cc} : l'espérance est calculée exactement (section~5).
+\item Cas non pris en charge par l'automate (ordre $0$, ou $h\le m$) : PVALUEdmm s'arrête
+avec un message explicite au lieu de planter ou de renvoyer une valeur fausse.
+\end{enumerate}
+
+\paragraph{Limites.} La proposition~\ref{prop:rec} suppose que chaque $\Pi_t$ est
+stochastique. Pour l'estimateur \texttt{-Spl}, les valeurs négatives sont mises à $0$ sans
+renormalisation, ce qui peut légèrement violer cette hypothèse. L'extension aux cas $h\le m$
+demanderait de compter aussi les occurrences contenues dans le contexte initial.
+
+\begin{thebibliography}{9}
+\bibitem{nuel} G.~Nuel (2006). Effective p-value computations using Finite Markov Chain
+Imbedding (FMCI): application to local score and to pattern statistics.
+\emph{Algorithms for Molecular Biology} 1:5.
+\bibitem{brelurut} G.~Brelurut (2018). P-value algorithm for over representation of the word
+``aa'' in a first order, first degree drifting Markov model. Note manuscrite (P\_value.pdf).
+\end{thebibliography}
+
+\end{document}

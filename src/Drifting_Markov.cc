@@ -203,7 +203,12 @@ double Drifting_Markov::log_likelihood(const Sequence & seq)
 	}
       else
 	{
-	  double plus=log(Pi_t.Mu(code-ud));
+	  //DRIMM 2.7: a stationary probability equal to 0 can be computed as a tiny
+	  //negative number (Arnoldi, e.g. -9.4e-18): its log was nan and so was L.
+	  //It is set to 0 (log = -inf).
+	  double mu=Pi_t.Mu(code-ud);
+	  if (mu<0) {mu=0;}
+	  double plus=log(mu);
 	  L=L+ plus;
 	}
 

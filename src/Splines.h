@@ -39,14 +39,14 @@ private:
 
   void alloc_o(double **** Mo, double *** Bo);
   void alloc_a(double ***** Ma, double **** Ba);
-  void alloc_r(double ***** Mr, double **** Br);
+  void alloc_r(double **** Br);
   void alloc_sum_o(double ** sumMo, double *** sumBo);
   void alloc_sum_a(double *** sumMa, double **** sumBa);
   void alloc_sum_r(double *** sumMr, double **** sumBr);
   void alloc_sumB_arB(double *** sumBaB, double *** sumBrB);
 
   void free_o(double **** Mo, double *** Bo);
-  void free_ar(double ***** Ma, double **** Ba,double ***** Mr, double **** Br);
+  void free_ar(double ***** Ma, double **** Ba, double **** Br);
   void free_sum_o(double ** sumMo, double *** sumBo);
   void free_sum_ar(double *** sumMa, double **** sumBa,double *** sumMr, double **** sumBr);
   void free_sumB_arB(double *** sumBaB, double *** sumBrB);
@@ -57,9 +57,9 @@ private:
   void init_o(double **** Mo, double *** Bo, double ** sumMo, double *** sumBo);
   void solve_o(double **** Mo, double *** Bo);
   void init_a(double ***** Ma, double **** Ba,double *** sumMa, double **** sumBa, double *** sumBaB, double **** Br, int m);
-  void init_r(double ***** Mr, double **** Br,double *** sumMr, double **** sumBr, double *** sumBrB, double **** Ba, int m);
   void solve(double ***** M, double **** B, int m);
  
+  void two_sided(double *** sumMa, double **** sumBa, double *** sumMr, double **** sumBr, double *** sumBaB, double *** sumBrB, double **** Ba, double **** Br);
 public:
 
   //---------------//

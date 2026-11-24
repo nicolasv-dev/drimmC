@@ -163,8 +163,11 @@ void  Markov::compute_stat_law( bool force )
 
   // ajouts
   int _phase =1;
-  _Mu= new double[_nMu];
-  double **_Mus;   
+  // DRIMM 2.7: _Mu is already allocated by Markov(size, order); it was reallocated
+  // here at each call without being freed (memory leak).
+  if (_Mu==NULL)
+    _Mu= new double[_nMu];
+  double **_Mus;
   double **_Pis;
   _Pis = new double*[_phase];
   for (p=0; p<_phase; p++)
@@ -467,5 +470,10 @@ void  Markov::compute_stat_law( bool force )
     // _Mus = NULL;
 
   }
+
+  // DRIMM 2.7: _Pis (copy of _Pi) was never freed (memory leak).
+  for (p=0; p<_phase; p++)
+    delete [] _Pis[p];
+  delete [] _Pis;
 }
 

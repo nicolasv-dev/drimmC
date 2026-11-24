@@ -39,27 +39,26 @@ private:
 
   void alloc_o(double **** Mo, double *** Bo);
   void alloc_a(double ***** Ma, double **** Ba);
-  void alloc_r(double ***** Mr, double **** Br);
+  void alloc_r(double **** Br);
   void alloc_sum_o(double ** sumMo, double *** sumBo);
   void alloc_sum_a(double *** sumMa, double **** sumBa);
-  void alloc_sum_r(double *** sumMr, double **** sumBr);
 
   void free_o(double **** Mo, double *** Bo);
-  void free_ar(double ***** Ma, double **** Ba,double ***** Mr, double **** Br);
+  void free_ar(double ***** Ma, double **** Ba, double **** Br);
   void free_sum_o(double ** sumMo, double *** sumBo);
-  void free_sum_ar(double *** sumMa, double **** sumBa,double *** sumMr, double **** sumBr);
+  void free_sum_a(double *** sumMa, double **** sumBa);
 
   void init_tab(long * tab, long seqlen);
   void init_alpha(long * tab, double ** alpha);
-  void init_sums(const Sequence & seq, double ** sumMo, double *** sumBo, double *** sumMa, double **** sumBa,double *** sumMr, double **** sumBr, long ns);
+  void init_sums(const Sequence & seq, double ** sumMo, double *** sumBo, double *** sumMa, double **** sumBa, long ns);
 
   void init_o(double **** Mo, double *** Bo, double ** sumMo, double *** sumBo);
   void solve_o(double **** Mo, double *** Bo);
 
   void init_a(double ***** Ma, double **** Ba,double *** sumMa, double **** sumBa, double *** Bo, double **** Br, int m, int ar);
-  void init_r(double ***** Mr, double **** Br,double *** sumMr, double **** sumBr, double **** Ba, int m);
   void solve(double ***** M, double **** B, int m);
 
+  void two_sided(double *** sumMa, double **** sumBa, double *** Bo, double **** Ba, double **** Br);
 public:
 
   //---------------//

@@ -1,19 +1,181 @@
-DRIMM v2.5 is the new version of DRIMM 1.1 (the first published version) and of DRIMM 2.3 (the last published version).
+DRIMM (DRIfting Markov Models) -- history of the versions
+=========================================================
 
-The main evolutions of the software are the following :
-
-_ DRIMM v2.3 does not even use Seqpp library (an old library that is not maintened) : the public code of Seqpp is integrated in DRIMM v2.3.
-_ DRIMM v2.3 does not even use Spatt program in order to compute p-values : the algorithm of Spatt has been recoded into DRIMM v2.3.
-_ Measures of reliability have been added to DRIMM v2.3 : reliability, availability, maintainability and failure rates.
-_ Different types of data  have been added to DRIMM v2.3. Now, one can use :
-   A. one sample path (complete or incomplete)
-   B. some sample paths (complete or incomplete, same lengths or different lengths)
-_ Some bugs have been fixed in DRIMM v2.3.
+Published versions: 1.1 (first published version), 2.1, 2.3, 2.5.
 
 
-_DRIMM v2.5 uses a new method of normalisation for the transition matrices.
+-------------------------------------------------------------------------------------------
+DRIMM 2.7 (2026-11-24)
+-------------------------------------------------------------------------------------------
+All the changes since DRIMM 2.5.
+
+NEW MODEL: softmax drifting Markov model (option -Softmax, class Softmax_M,
+files src/Softmax_M.h and src/Softmax_M.cc)
+  DRIMM -Softmax -deg <d> -order <k> ...      (with -s, -sm, -ss, -n, -cf, -L, -AIC, -BIC...)
+    Pi_{t/n}(u,v) = exp(eta_uv(t/n)) / sum_w exp(eta_uw(t/n)),
+    eta_uv(x) = sum_{j=0}^{d} beta_j(u,v) L_j(x),
+  L_j = shifted Legendre polynomial of degree j on [0,1], beta_j(u, last letter) = 0.
+  * Pi_{t/n} is always stochastic (no truncation / renormalization as with -Poly / -PolyM), so
+    that high degrees (d = 8, ...) can be used. Number of parameters (d+1)|E|^k(|E|-1).
+  * Estimation: maximum likelihood, context by context (multinomial logistic regression of the
+    next letter on L_0(t/n), ..., L_d(t/n); concave log-likelihood), by Newton-Raphson with step
+    halving (Lapack dposv), with a ridge penalty 1e-6 ||beta_u||^2 / 2 (finite estimator when a
+    transition is never observed, uniform law for a context never observed).
+  * Positions: x = t / (sequence size - 1) as in Polynomial_M.
+  * -sm: mean of the coefficients beta of the sequences (mean on the logit scale).
+  * Configuration file: method = 5, then the coefficients beta_j (one |E|^k x |E| matrix by j),
+    read by DRIMM -cf, PVALUEdmm, PROBAword and PROBAlength.
+  * Checks: same estimator as an independent maximum likelihood (PyTorch L-BFGS) up to 1e-6
+    (k = 1, d = 2 and d = 8, simulated sequences of size 1e5 and 2e5); -cf gives the same
+    log-likelihood.
+  * Computing time (sequence of size 1e6, |E| = 4, k = 1, 2, 3): 0.7 s (d = 1), 1.0 s (d = 2),
+    4.8 s (d = 8), against 0.2-0.75 s for -PolyM (closed form least squares). On a simulated
+    sequence of size 2e5, k = 2, d = 8, -PolyM gives a log-likelihood -inf (an observed
+    transition gets a probability truncated to 0) and -Softmax gives -199173.66.
+  Documentation: doc/softmax/softmax_dmm.pdf (model and maximization of the likelihood).
+
+SPLINE ESTIMATORS -SpM, -SpH, -Spl: bug fixes
+  -SpM, -SpH and -Spl compute the estimators of the thesis (chapter "Splines") without the
+  implementation errors listed below.
+  -SpH (Splines_H.cc)
+    * init_a: the continuity conditions (value and derivative at the knot) of each ALLER
+      system are computed from the ESTIMATED coefficients of the neighbouring segment. In 2.5
+      they were computed, with an index shift, from the right-hand side sums of the system,
+      and those of the second segment were never set (value 0, derivative 0): coefficients
+      ~1e5, log-likelihood nan, "error in max_eigen".
+    * the 6x6 matrices are entirely rebuilt before each solve: dgesv overwrites them with
+      their LU factors and six entries were not reset at the next aller-retour (Nar >= 2).
+    * number of parameters 2(N+1)|E|^k(|E|-1) (C1 cubic splines) instead of 4N|E|^k(|E|-1).
+    * init_sums: the sums of the first segment started at t = 1 instead of t = order (wrong
+      contexts for order >= 2).
+  -Spl (Splines.cc)
+    * the parameters are no longer clamped after each solve (normalA / normalB: A >= 0.05 and
+      renormalization, B truncated to [-1, 1]).
+    * Pi: negative values are set to 0 on all the segments (2.5: absolute value on the
+      interior segments, 0 on the last one).
+  -SpM (Splines_M.cc)
+    * option -sm (mean over several sequences): the linear system is now built (init_table)
+      before being solved; in 2.5 the matrix was zero and the program aborted.
+    * number of parameters (N+d)|E|^k(|E|-1) instead of N(d+1)|E|^k(|E|-1): the AIC and BIC
+      of 2.5 ignored the (N-1)d continuity constraints (192 instead of 84 parameters for
+      N = 4, d = 3, k = 1, |E| = 4).
+  All spline classes
+    * positions: data, knots and evaluation are all normalized by the model size n = L - 1
+      (2.5: L - 1 for the data, n - 1 for the knots in the systems, n in Pi; and the model
+      size instead of the length when it was given).
+    * the knots used by Pi are those used for the estimation (_tab computed from L = n + 1 as
+      in init_sums); Pi finds the segment of t from these knots (2.5: t / (n/N)).
+
+SPLINE ESTIMATORS -Spl, -SpH: two-sided allers et retours
+  With the corrections above, the one-sided allers et retours of DRIMM <= 2.5 (each knot
+  re-estimated with the data of ONE segment) diverge: an error on the value and the derivative
+  at a knot is multiplied by (9 + 2 sqrt(19))/10 = 1.77 at the next knot (see
+  sdrimmR/papers/SplineDMM). In 2.5 this was hidden by the clamping of -Spl and by the bugs of
+  -SpH; on the phage lambda (order 2, N = 3, Nar = 2) about 30% of the observed transitions got
+  a probability 0 and the log-likelihood was -inf. They are removed (functions
+  Splines::init_r and Splines_H::init_r, and the arrays of the RETOUR systems Mr, and sumMr,
+  sumBr for -SpH).
+  The allers et retours are now two-sided:
+    DRIMM -Spl -N <N> -Nar <Nar> ...      DRIMM -SpH -N <N> -Nar <Nar> ...
+  After the initialization and one (one-sided) ALLER, which give a first C1 spline, each
+  aller-retour re-estimates the value and the derivative of the spline at the knots
+  0, 1, ..., N (ALLER) then N, ..., 0 (RETOUR), each knot being estimated with the data of its
+  TWO adjacent segments, the other knots being fixed (block Gauss-Seidel algorithm):
+    -Spl : 2x2 normal equations for (A_m, B_m) (Splines::two_sided);
+    -SpH : the two segments adjacent to the knot are re-estimated jointly in the power basis,
+           C1 at the knot, with the value and derivative imposed at the two other knots (KKT
+           system of size <= 14, Splines_H::two_sided).
+  The least squares criterion decreases at each step and both versions converge to the SAME
+  estimator: the least squares estimator of the C1 cubic splines with knots _tab, which has
+  2(N+1) parameters per row (N+3 for -SpM -deg 3, which gives C2 cubic splines). Checked on the
+  phage lambda (20001 bp, N = 4): after 100 allers et retours, -Spl and -SpH coincide
+  (distance 1e-8) and equal the closed form estimator of sdrimmR (fitsdmm(method = "bspline",
+  degree = 3, smoothness = 1)); -SpH converges faster (5 allers et retours are enough).
+  Remark: like all the (unconstrained) least squares estimators (-Poly, -PolyM, -SpM, -Spl,
+  -SpH), a few observed transitions can get a negative estimate, truncated to 0, and then
+  L = -inf (e.g. 0 to 44 transitions of about 48000 for the phage lambda at order 2). This is
+  not a divergence; -Softmax gives a finite log-likelihood.
+
+PVALUEdmm: exact p-values for drifting models (see note_pvalue_dmm.pdf)
+  * pvalue_dmm.cc, over-representation: the algorithm 4over of Nuel (2006) relies on the
+    homogeneity of the model (it accumulates sum_beta R^beta v); its direct transposition gave
+    wrong p-values for drifting models (as observed by G. Brelurut). It is replaced by an exact
+    backward recursion, for both tails, of the same complexity, without subtraction.
+  * pvalue_dmm.cc, both tails: the positions are t = n, ..., order (before: n-2, ..., 0; the
+    over-representation used n-3 twice and never n-1 nor n). The output now reads
+    -log10(P(N>=Nobs)) / P(N>=Nobs) and +log10(P(N<=Nobs)) / P(N<=Nobs).
+  * automate.cc: because of a wrong parenthesization, the compared suffix length was always
+    0, so that strncmp always succeeded: the failure links of the automaton were never
+    followed. This made the p-values wrong even for a homogeneous model as soon as Nobs >= 2.
+  * Word.cc: the expectation of the number of occurrences is computed exactly (law of the
+    context propagated with Pi_t) instead of the stationary approximation (PROBAword keeps the
+    stationary approximation).
+  * cases not handled by the automaton (order 0, or word not longer than the order):
+    PVALUEdmm stops with an explicit message instead of crashing or giving a wrong value.
+  * the debugging output of DRIMM 2.5 is removed.
+
+LOG-LIKELIHOOD
+  * Drifting_Markov::log_likelihood: the first k letters are scored by log Mu(first word), Mu
+    being the stationary law of Pi at t = k-1 (Arnoldi, Markov::compute_stat_law). A
+    stationary probability equal to 0 can be computed as a tiny negative number (-9.4e-18):
+    its log was nan and L, AIC, BIC were -nan. It is now set to 0 (log = -inf).
+
+OPTION -n
+  * -n <model_size> (a number) with a file of several sequences: n was allocated with one
+    element and written for each sequence (heap-buffer-overflow with -s, -sm and -ss). n now
+    has one element by sequence.
+  * -n <model_size_file> with -s or -sm: if the file contained fewer model sizes than there
+    were sequences, the missing sizes were read beyond the end of n (arbitrary model size, e.g.
+    93868532846624, and wrong estimation, without any message). DRIMM now stops with the
+    message "<model_size_file> contains <k> model size(s) for <nbs> sequences.".
+
+MEMORY (found with AddressSanitizer; no memory error is detected any more)
+  * seqpp/Markov.cc, Markov::compute_stat_law: _Mu was reallocated at each call without being
+    freed and the copy _Pis of _Pi was never freed. This function is called by the
+    log-likelihood and at each position by -law / -slaw: the leak grew with the number of
+    positions (phage lambda, order 5, -law: 395 MB before, 6.4 MB after).
+  * seqpp/SequenceSet.h, ~SequenceSet: the Coder built by the constructors was not freed.
+  * drimm.cc: the model sizes n were not freed; with -sm and -ss the DMM was not deleted.
+  * Polynomial.cc and Polynomial_M.cc, constructor of -sm: the temporary table TM was only
+    partly freed.
+
+OTHER
+  * drimm.cc: help and usage updated; the pointers DMM are initialized (compiler warnings).
+
+Checks of DRIMM 2.7: -Spl and -SpH give exactly (byte for byte: configuration files, L, AIC,
+BIC, stationary laws) the two-sided estimators described above (24 runs, order 1 and 2,
+(N, Nar) = (3, 1) and (4, 5), -s, -sm, -ss); all the outputs of the other methods are
+unchanged by the fixes of the memory, of -n and of the log-likelihood, except the wrong
+results that they correct.
 
 
+-------------------------------------------------------------------------------------------
+DRIMM 2.5
+-------------------------------------------------------------------------------------------
+  * New method of normalization of the transition matrices: the negative values of the
+    estimated transition matrices (and of the distributions) are set to 0 before the
+    renormalization of each row, instead of being replaced by their absolute values
+    (-Poly, -PolyM, -SpM, -SpH, last segment of -Spl, distributions of Drifting_Markov).
+  * -Poly with -sm: the mean transition matrices are normalized (normalize_TM).
+  * AIC = -2L + 2k and BIC = -2L + k log(n) (DRIMM 2.3: 2L - 2k and 2L - k log(n)).
 
 
+-------------------------------------------------------------------------------------------
+DRIMM 2.3 (new version of DRIMM 1.1 and DRIMM 2.1)
+-------------------------------------------------------------------------------------------
+  * DRIMM no longer uses the Seqpp library (an old library that is not maintained): the public
+    code of Seqpp is integrated in DRIMM.
+  * DRIMM no longer uses the Spatt program to compute p-values: the algorithm of Spatt has been
+    recoded in DRIMM (PVALUEdmm).
+  * Measures of reliability: reliability, availability, maintainability and failure rates.
+  * Different types of data. One can use:
+      A. one sample path (complete or incomplete);
+      B. several sample paths (complete or incomplete, same lengths or different lengths).
+  * Some bugs have been fixed.
 
+
+-------------------------------------------------------------------------------------------
+DRIMM 2.1 and DRIMM 1.1
+-------------------------------------------------------------------------------------------
+  DRIMM 1.1 is the first published version and DRIMM 2.1 the version published before 2.3.
+  No list of their changes has been kept.

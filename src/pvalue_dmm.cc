@@ -21,6 +21,7 @@
 #include "Drifting_Markov.h"
 #include "Polynomial.h"
 #include "Polynomial_M.h"
+#include "Softmax_M.h"
 #include "Splines.h"
 #include "Splines_M.h"
 #include "Splines_H.h"
@@ -173,9 +174,9 @@ int main(int argc, char *argv[])
       cout<<endl;
       cout<<"This program is dedicaced to the computation of pvalue of words";
       cout<<"Results are given at this order:"<<endl; 
-      cout<<" Word Nobs Expectation -log(P(N>Nobs) P(N>Nobs)      if  Nobs>=E(N)"<<endl;
+      cout<<" Word Nobs Expectation -log10(P(N>=Nobs)) P(N>=Nobs)  if  Nobs>=E(N)"<<endl;
       cout<<"                                 OR                                "<<endl;
-      cout<<" Word Nobs Expectation +log(P(N<Nobs) P(N<Nobs)      if  Nobs<E(N) "<<endl;
+      cout<<" Word Nobs Expectation +log10(P(N<=Nobs)) P(N<=Nobs)  if  Nobs<E(N) "<<endl;
       cout<<endl<<endl;
       
       cout<<"There is one way to use the program :"<<endl;
@@ -239,6 +240,10 @@ int main(int argc, char *argv[])
     {
       DMM = new Polynomial_M(config_file); 
     }	
+  if(method==5)
+    {
+      DMM = new Softmax_M(config_file); 
+    }	
   if(method==1)
     {
       DMM = new Splines_M(config_file);	
@@ -257,6 +262,17 @@ int main(int argc, char *argv[])
  
   
   int order=DMM->order();
+
+  // The automaton (automate.cc) needs order >= 1 and a word strictly longer
+  // than the order; otherwise it crashes or miscounts occurrences.
+  if (order<1 || (int)strlen(word)<=order)
+    {
+      cerr<<"PVALUEdmm: unsupported case (model order = "<<order
+	  <<", word length = "<<strlen(word)<<")."<<endl
+	  <<"The word must be longer than the order and the order must be >= 1."<<endl;
+      delete DMM;
+      return 1;
+    }
 
   //Algorithm of G. Nuel
  
@@ -388,76 +404,62 @@ int main(int argc, char *argv[])
 		}
 	    }
 	      
+	  /* Exact backward recursion, valid for drifting (non-homogeneous) models.
+	   *
+	   * The sequence is X_0..X_n (n = model size). The first `order` letters
+	   * are drawn from mu (stationary law of Pi_0) and encoded in the starting
+	   * automaton state; letter X_t (t = order..n) is drawn with Pi_t.
+	   * After processing positions t+1..n, x[r-1][s] = P(at least r occurrences
+	   * in X_{t+1}..X_n | automaton in state s at position t), r = 1..Nobs,
+	   * and the level r = 0 is identically 1 (source term Q_t * 1).
+	   *
+	   * Nuel's algorithm 4over accumulates z = sum_beta R^beta v, which equals
+	   * this quantity only when R does not depend on t (homogeneous model).
+	   */
 	  int n=sequence_size;
-	  for(i=0; i<Qnz;i++)
+	  int tstoc=Pnz+Qnz;
+	  double * Pi_stoc= new double [tstoc];
+	  for(t=n;t>=order;t--)
 	    {
-	      x[0][fromQ[i]]+=DMM->Pi(n-3,contentQ[i]);
-	      cout<< DMM->Pi(n-3,contentQ[i])<<" ";
-	    }
-	  cout<<endl;
-	  /*****************/
-	  /*** Main loop ***/
-	  /*****************/
- 	      
-	  for(t=0;t<n-2;t++)
-	    {
-	      if ((t>= Nobs-5 && t<= Nobs+5) || t <=5 || t%500 ==0 ) cout<<"t ="<<t<<endl;
-	      //Stock of Pi.
-	      int tstoc=Pnz+Qnz;
-	      double * Pi_stoc= new double [tstoc];
 	      for(j=0;j<Pnz;j++)
 		{
-		  Pi_stoc[j]=DMM->Pi(n-3-t,contentP[j]);
+		  Pi_stoc[j]=DMM->Pi(t,contentP[j]);
 		}
 	      for(j=Pnz;j<tstoc;j++)
 		{
-		  Pi_stoc[j]=DMM->Pi(n-3-t,contentQ[j-Pnz]);
+		  Pi_stoc[j]=DMM->Pi(t,contentQ[j-Pnz]);
 		}
 	      for(j=0;j<Nobs;j++)
 		{
 		  for(k=0;k<nstates;k++)
 		    {
 		      y[j][k]=x[j][k];
-		      if ((t>= Nobs-5 && t<= Nobs+5) || t <=5 || t%500 ==0 )
-			{
-			  cout<< y[j][k]<<" ";
-			}
-		    }
-		    if ((t>= Nobs-5 && t<= Nobs+5) || t<= 5 || t%500 ==0  ) cout<<endl;
-		}
-	      if ((t>= Nobs-5 && t<= Nobs+5) || t<= 5 || t%500 ==0  ) cout<<endl<<endl<<endl;
-	      //x[i]=0 for the product of matrices
-	      for(j=0;j<Nobs;j++)
-		{
-		  for(k=0;k<nstates;k++)
-		    {
 		      x[j][k]=0;
 		    }
 		}
-	      for(j=0;j<Pnz;j++)
+	      for(j=0;j<Qnz;j++)
 		{
-		  x[0][fromP[j]]+=Pi_stoc[j]*y[0][toP[j]];		      
-		} 
-	      for(i=1;i<Nobs;i++)
+		  x[0][fromQ[j]]+=Pi_stoc[Pnz+j];
+		}
+	      for(i=0;i<Nobs;i++)
 		{
 		  for(j=0;j<Pnz;j++)
 		    {
-		      x[i][fromP[j]]+=Pi_stoc[j]*y[i][toP[j]]; 
+		      x[i][fromP[j]]+=Pi_stoc[j]*y[i][toP[j]];
 		    }
-		  for(j=0;j<Qnz;j++)
+		  if(i>0)
 		    {
-		      x[i][fromQ[j]]+=Pi_stoc[Pnz+j]*y[i-1][toQ[j]];
+		      for(j=0;j<Qnz;j++)
+			{
+			  x[i][fromQ[j]]+=Pi_stoc[Pnz+j]*y[i-1][toQ[j]];
+			}
 		    }
 		}
-		  
-	      for(j=0;j<nstates;j++)
-		{
-		  z[j]+=x[Nobs-1][j];
-		  //cout <<z[j]<<" ";
-		}
-	      //cout <<endl;
-	      
-	      delete[] Pi_stoc;
+	    }
+	  delete[] Pi_stoc;
+	  for(j=0;j<nstates;j++)
+	    {
+	      z[j]=x[Nobs-1][j];
 	    }
 
 	  double pvalue=0;
@@ -540,18 +542,19 @@ int main(int argc, char *argv[])
       /*** Main loop  ***/
       /******************/
       int n=sequence_size;
-      for(t=0;t<n-1;t++)
+      // x[r][s] = P(at most r occurrences in X_{t+1}..X_n | state s at t)
+      for(t=n;t>=order;t--)
 	{	 
-	  //Stock of Pi.
+	  //Stock of Pi_t.
 	  int tstoc=Pnz+Qnz;
 	  double * Pi_stoc= new double [tstoc];
 	  for(j=0;j<Pnz;j++)
 	    {
-	      Pi_stoc[j]=DMM->Pi(n-2-t,contentP[j]);
+	      Pi_stoc[j]=DMM->Pi(t,contentP[j]);
 	    }
 	  for(j=Pnz;j<tstoc;j++)
 	    {
-	      Pi_stoc[j]=DMM->Pi(n-2-t,contentQ[j-Pnz]);
+	      Pi_stoc[j]=DMM->Pi(t,contentQ[j-Pnz]);
 	    }
 	      
 	  for(j=0;j<Nobs+1;j++)

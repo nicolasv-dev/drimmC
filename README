@@ -1,4 +1,4 @@
-DRIMM v2.5 (Drifting Markov Models) is a software dedicated to the estimation 
+DRIMM v2.7 (Drifting Markov Models) is a software dedicated to the estimation 
 of Drifting Markov Models (see [1] and [2]).
 
 [1] Vergne, N. Drifting Markov Models with Polynomial Drift and Applications to DNA Sequences.
@@ -118,7 +118,10 @@ Use 2: DMM is given in a model file
  -deg <degree>=0>                             Degree of the DMM (Use 1).
                                               Degree is useless with -SpH and -Spl. Degree is 3.
  -N <Number of segments>0>                    Number of segments in the case of estimation by splines.
- -Nar <Number of ar>0>                        Number of aller retour with -Spl and -SpH.
+ -Nar <Number of ar>0>                        Number of allers et retours with -Spl and -SpH.
+                                              (DRIMM 2.7) Two-sided allers et retours: converges to the least
+                                              squares estimator of the C1 cubic splines (the one-sided
+                                              allers et retours of DRIMM <= 2.5 diverge).
  -cf <model_file>                             DMM is given by the <model_file> (Use 2).
                                               Must be used with -Poly, -PolyM, -Spl, -SpM, or -SpH.
  -L                                           Compute the log-likelihood on the estimated sequences (Use 1).

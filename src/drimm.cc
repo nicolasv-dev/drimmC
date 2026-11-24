@@ -21,6 +21,7 @@
 #include "Drifting_Markov.h"
 #include "Polynomial.h"
 #include "Polynomial_M.h"
+#include "Softmax_M.h"
 #include "Splines.h"
 #include "Splines_M.h"
 #include "Splines_H.h"
@@ -75,6 +76,7 @@ int main(int argc, char *argv[])
   int Spl=0;
   int Poly=0;
   int PolyM=0;
+  int Smax=0;  //DRIMM 2.7: softmax model (-Softmax)
   //Splines number of segments and methods
   int N=0;
   //Splines number of aller-retour
@@ -98,6 +100,7 @@ int main(int argc, char *argv[])
   int model_size =0;
   // long * n =new long [100] ; // = NULL ;
   long * n = NULL ;
+  long nms = 0;  //DRIMM 2.7: number of model sizes read in <model_size_file>
   long z= 0 ;
 
   //Order?
@@ -172,6 +175,12 @@ int main(int argc, char *argv[])
 	      if (strcmp (argv[num_arg], "-PolyM") == 0)
 		{
 		  PolyM=1;
+		  num_arg++ ;
+		} 
+	      else 
+	      if (strcmp (argv[num_arg], "-Softmax") == 0)
+		{
+		  Smax=1;
 		  num_arg++ ;
 		} 
 	      else 
@@ -697,14 +706,15 @@ int main(int argc, char *argv[])
 									    } 
 									  else 
 									    {
-									      cerr<<"DRIMM v2.5"<<endl<<endl;
+									      cerr<<"DRIMM v2.7"<<endl<<endl;
 									      cerr<< "WAY TO DO : "<< argv[0]<<endl
 										  << "   {"<<endl
 										  << "    -SpM -N <Number of segments>0> OR"<<endl
 										  << "    -SpH -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
 										  << "    -Spl -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
 										  << "    -Poly OR"<<endl
-										  << "    -PolyM"<<endl
+										  << "    -PolyM OR"<<endl
+										  << "    -Softmax"<<endl
 										  << "   }"<<endl
 										  << "   {"<<endl
 										  << "    -s <sequence_file> OR"<<endl
@@ -780,7 +790,7 @@ int main(int argc, char *argv[])
 	  <<endl
 	  <<endl;
 
-      cout<<"DRIMM v2.5"<<endl<<endl;
+      cout<<"DRIMM v2.7"<<endl<<endl;
 
       cout<<"Use 0: DRIMM -h"
 	  <<endl<<endl;
@@ -791,7 +801,8 @@ int main(int argc, char *argv[])
 	  << "    -SpH -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
 	  << "    -Spl -N <Number of segments>0> -Nar <Number of ar>0> OR"<<endl
 	  << "    -Poly OR"<<endl
-	  << "    -PolyM"<<endl
+	  << "    -PolyM OR"<<endl
+	  << "    -Softmax"<<endl
 	  << "   }"<<endl
 	  << "   {"<<endl
 	  << "    -s <sequence_file> OR"<<endl
@@ -873,6 +884,9 @@ int main(int argc, char *argv[])
       cout<< "                                              -n can not be used."<<endl;
       cout<< " -Poly                                        Estimation by polynom (stochastic matrices)."<<endl;
       cout<< " -PolyM                                       Estimation by polynom (no stochastic matrices)."<<endl;
+      cout<< " -Softmax                                     (DRIMM 2.7) Softmax DMM: Pi_t(u,v) = exp(eta_uv(t/n)) / sum_w exp(eta_uw(t/n))"<<endl;
+      cout<< "                                              with eta_uv a polynom of degree -deg (Legendre basis)."<<endl;
+      cout<< "                                              Maximum likelihood by Newton-Raphson (stochastic matrices)."<<endl;
       cout<< " -out <basename>                              Basename for all output files"<<endl;
       cout<< "                                              Output 'basename.config_<num>.out' with -s."<<endl;
       cout<< "                                              Output 'basename.config_sm.out' with -sm."<<endl;
@@ -901,9 +915,14 @@ int main(int argc, char *argv[])
       cout<< " -deg <degree>=0>                             Degree of the DMM (Use 1)."<<endl;
       cout<< "                                              Degree is useless with -SpH and -Spl. Degree is 3."<<endl;
       cout<< " -N <Number of segments>0>                    Number of segments in the case of estimation by splines."<<endl; 
-      cout<< " -Nar <Number of ar>0>                        Number of aller retour with -Spl and -SpH."<<endl;     
+      cout<< " -Nar <Number of ar>0>                        Number of allers et retours with -Spl and -SpH."<<endl;     
+      cout<< "                                              (DRIMM 2.7) Two-sided allers et retours:"<<endl;
+      cout<< "                                              the value and the derivative at each knot are re-estimated"<<endl;
+      cout<< "                                              with the data of the two adjacent segments (block Gauss-Seidel)."<<endl;
+      cout<< "                                              Converges to the least squares estimator of the C1 cubic splines."<<endl;
+      cout<< "                                              (the one-sided allers et retours of DRIMM <= 2.5 diverge)."<<endl;
       cout<< " -cf <model_file>                             DMM is given by the <model_file> (Use 2)."<<endl;
-      cout<< "                                              Must be used with -Poly, -PolyM, -Spl, -SpM, or -SpH."<<endl;
+      cout<< "                                              Must be used with -Poly, -PolyM, -Softmax, -Spl, -SpM, or -SpH."<<endl;
       cout<< " -L                                           Compute the log-likelihood on the estimated sequences (Use 1)."<<endl;
       cout<< " -AIC                                         Compute the AIC on the estimated sequences (Use 1)."<<endl;
       cout<< " -BIC                                         Compute the BIC on the estimated sequences (Use 1)."<<endl;
@@ -971,19 +990,19 @@ int main(int argc, char *argv[])
 	  cerr<<" Argument is missing : -a <alphabet_file> ?"<<endl;
 	  error=1;
 	}
-      // if((SpM==0)&&(SpH==0)&&(Spl==0)&&(Poly==0)&&(PolyM==0))
+      // if((SpM==0)&&(SpH==0)&&(Spl==0)&&(Poly==0)&&(PolyM==0)&&(Smax==0))
       //  	{
-      //  	  cerr<<" Argument is missing : -SpM? -SpH? -Spl? -Poly? -PolyM?"<<endl;
+      //  	  cerr<<" Argument is missing : -SpM? -SpH? -Spl? -Poly? -PolyM? -Softmax?"<<endl;
       //  	  error=1;
       // 	}
-      // if (SpM+SpH+Spl+Poly+PolyM>1)
+      // if (SpM+SpH+Spl+Poly+PolyM+Smax>1)
       // 	{
-      // 	  cerr<<" You have to use ONE and only ONE of these: -SpM or -SpH or -Spl or -Poly or -PolyM."<<endl;
+      // 	  cerr<<" You have to use ONE and only ONE of these: -SpM or -SpH or -Spl or -Poly or -PolyM or -Softmax."<<endl;
       // 	  error=1;
       // 	}
-      if (SpM+SpH+Spl+Poly+PolyM>0)
+      if (SpM+SpH+Spl+Poly+PolyM+Smax>0)
        	{
-       	  cerr<<" You do not have to use one of these : -SpM or -SpH or -Spl or -Poly or -PolyM."<<endl;
+       	  cerr<<" You do not have to use one of these : -SpM or -SpH or -Spl or -Poly or -PolyM or -Softmax."<<endl;
        	  cerr<<" Already defined in configuration file."<<endl;
        	 error=1;
        	}
@@ -1132,14 +1151,14 @@ int main(int argc, char *argv[])
   //Use 1 (Estimation of a DMM)
   if (model==0)
     {     
-      if((SpM==0)&&(SpH==0)&&(Spl==0)&&(Poly==0)&&(PolyM==0))
+      if((SpM==0)&&(SpH==0)&&(Spl==0)&&(Poly==0)&&(PolyM==0)&&(Smax==0))
 	{
-	  cerr<<" Argument is missing : -SpM? -SpH? -Spl? -Poly? -PolyM?"<<endl;
+	  cerr<<" Argument is missing : -SpM? -SpH? -Spl? -Poly? -PolyM? -Softmax?"<<endl;
 	  error=1;
 	}
-      if (SpM+SpH+Spl+Poly+PolyM>1)
+      if (SpM+SpH+Spl+Poly+PolyM+Smax>1)
 	{
-	  cerr<<" You have to use ONE and only ONE of these: -SpM or -SpH or -Spl or -Poly or -PolyM."<<endl;
+	  cerr<<" You have to use ONE and only ONE of these: -SpM or -SpH or -Spl or -Poly or -PolyM or -Softmax."<<endl;
 	  error=1;
 	}
       if(((SpM==1)||(SpH==1)||(Spl==1))&&(ns==1))
@@ -1157,14 +1176,14 @@ int main(int argc, char *argv[])
 	  cerr<<" Argument is missing : -Nar <Number of aller retour>0>?"<<endl;
 	  error=1;
 	}
-      if(((Poly==1)||(PolyM==1)||(SpM==1))&&(Nars==1))
+      if(((Poly==1)||(PolyM==1)||(Smax==1)||(SpM==1))&&(Nars==1))
 	{
-	  cerr<<" You use Polynomial Polynomial_M or Splines_M. -Nar is useless."<<endl;
+	  cerr<<" You use Polynomial, Polynomial_M, Softmax_M or Splines_M. -Nar is useless."<<endl;
 	  error=1;
 	} 
-      if(((Poly==1)||(PolyM==1))&&(Ns==1))
+      if(((Poly==1)||(PolyM==1)||(Smax==1))&&(Ns==1))
 	{
-	  cerr<<" You use Polynomial or Polynomial_M. -N is useless."<<endl;
+	  cerr<<" You use Polynomial, Polynomial_M or Softmax_M. -N is useless."<<endl;
 	  error=1;
 	}
       if (output_file==NULL)
@@ -1187,7 +1206,7 @@ int main(int argc, char *argv[])
 	  cerr<<" Argument is bad defined : -order <order>=0> ?"<<endl;	
 	  error=1;
 	}
-      if (((SpM==1)||(Poly==1)||(PolyM==1))&&(degree<0))
+      if (((SpM==1)||(Poly==1)||(PolyM==1)||(Smax==1))&&(degree<0))
 	{
 	  cerr<<" Argument is bad defined : -deg <degree>=0> ?"<<endl;
 	  error=1;
@@ -1353,14 +1372,17 @@ int main(int argc, char *argv[])
 		  cout<<endl<<i<<endl;
 		}
 	      msf.close();
-	      n = new long [i];
+	      long nalloc=i;
+	      n = new long [nalloc];
 	      i=0;	      
 	      ifstream msf2(model_size_file);
-	      while(!msf2.eof())
+	      //DRIMM 2.7: at most nalloc values, and only the values actually read are
+	      //counted (nms), to check that there is one model size by sequence
+	      while((i<nalloc)&&(msf2>>n[i]))
 		{
-		  msf2>>n[i];
 		  i++;
 		}
+	      nms=i;
 	      msf2.close();	      
 	    }
 	}
@@ -1379,9 +1401,18 @@ int main(int argc, char *argv[])
 		{
 		  // ATTENTION : VERIFIER NB SEQ (sequences_file) = NB TAILLES (model_size_file)
 		  // cout<<"Number of sequences and number of model sizes are different. "<<endl;
+		  //DRIMM 2.7: n[j] was read beyond the end of n (heap-buffer-overflow)
+		  if (nms<nbs)
+		    {
+		      cerr<<" "<<model_size_file<<" contains "<<nms<<" model size(s) for "<<nbs<<" sequences."<<endl;
+		      exit(1);
+		    }
 		}
 	      else
 		{
+		  //DRIMM 2.7: n had only one element (heap-buffer-overflow with several sequences)
+		  delete[] n;
+		  n = new long [nbs];
 		  for(i=0;i<nbs;i++)
 		    {
 		      n[i] = model_size ; 
@@ -1428,7 +1459,7 @@ int main(int argc, char *argv[])
 		      cout<<"Model size = "<<seq(j).tell_length()-1<<endl;
 		    }
 		  cout<<"Order = "<<order<<endl;
-		  if ((SpM==1)||(Poly==1)||(PolyM==1))
+		  if ((SpM==1)||(Poly==1)||(PolyM==1)||(Smax==1))
 		    {
 		      cout<<"Degree = "<<degree<<endl;
 		    }
@@ -1441,7 +1472,7 @@ int main(int argc, char *argv[])
 	      //========================================
 	      //Estimation of a DMM on sequence j
 	      //different methods
- 	      Drifting_Markov * DMM;
+ 	      Drifting_Markov * DMM=NULL;
 	      if(ns==1)
 		{
 		  if (Poly==1)
@@ -1451,6 +1482,10 @@ int main(int argc, char *argv[])
 		  if (PolyM==1)
 		    {
 		      DMM = new Polynomial_M(seq(j), degree, n[j]); 	
+		    }
+		  if (Smax==1)
+		    {
+		      DMM = new Softmax_M(seq(j), degree, n[j]); 	
 		    }
 		  if (SpM==1)
 		    {
@@ -1475,17 +1510,21 @@ int main(int argc, char *argv[])
 		    {
 		      DMM = new Polynomial_M(seq(j), degree); 	
 		    }
+		  if (Smax==1)
+		    {
+		      DMM = new Softmax_M(seq(j), degree); 	
+		    }
 		  if (SpM==1)
 		    {
 		      DMM = new Splines_M(seq(j),degree,N);	
 		    }
 		  if (SpH==1)
 		    {
-		      DMM = new Splines_H(seq(j),N,Nar);
+		      DMM = new Splines_H(seq(j),N,Nar, 0);
 		    } 
 		  if (Spl==1)
 		    {
-		      DMM = new Splines(seq(j),N,Nar);
+		      DMM = new Splines(seq(j),N,Nar, 0);
 		    }
 		}
 	      //========================================
@@ -1670,6 +1709,7 @@ int main(int argc, char *argv[])
 	      //Splines_H method = 2
 	      //Splines method = 3
 	      //Polynomial_M method = 4
+	      //Softmax_M method = 5
 	      
 	      ostringstream oss;
 	      oss << output_file <<".config_"<<j<<".out";
@@ -1752,9 +1792,18 @@ int main(int argc, char *argv[])
 		{
 		  // ATTENTION : VERIFIER NB SEQ (sequences_file) = NB TAILLES (model_size_file)
 		  // cout<<"Number of sequences and number of model sizes are different. "<<endl;
+		  //DRIMM 2.7: n[j] was read beyond the end of n (heap-buffer-overflow)
+		  if (nms<nbs)
+		    {
+		      cerr<<" "<<model_size_file<<" contains "<<nms<<" model size(s) for "<<nbs<<" sequences."<<endl;
+		      exit(1);
+		    }
 		}
 	      else
 		{
+		  //DRIMM 2.7: n had only one element (heap-buffer-overflow with several sequences)
+		  delete[] n;
+		  n = new long [nbs];
 		  for(i=0;i<nbs;i++)
 		    {
 		      n[i] = model_size ; 
@@ -1778,7 +1827,7 @@ int main(int argc, char *argv[])
 	  //========================================
 	  //Estimation of a DMM on all the sequence
 	  //different methods
-	  Drifting_Markov * DMM;
+	  Drifting_Markov * DMM=NULL;
 	  if(ns==1)
 	    {
 	      if (Poly==1)
@@ -1788,6 +1837,10 @@ int main(int argc, char *argv[])
 	      if (PolyM==1)
 		{
 		  DMM = new Polynomial_M(seqset, degree, n); 	
+		}
+	      if (Smax==1)
+		{
+		  DMM = new Softmax_M(seqset, degree, n); 	
 		}
 	      if (SpM==1)
 		{
@@ -1812,17 +1865,21 @@ int main(int argc, char *argv[])
 		{
 		  DMM = new Polynomial_M(seqset, degree); 	
 		}
+	      if (Smax==1)
+		{
+		  DMM = new Softmax_M(seqset, degree); 	
+		}
 	      if (SpM==1)
 		{
 		  DMM = new Splines_M(seqset,degree,N);	
 		}
 	      if (SpH==1)
 		{
-		  DMM = new Splines_H(seqset,N,Nar);
+		  DMM = new Splines_H(seqset,N,Nar, NULL);
 		} 
 	      if (Spl==1)
 		{
-		  DMM = new Splines(seqset,N,Nar);
+		  DMM = new Splines(seqset,N,Nar, NULL);
 		}
 	    }
 	  //========================================
@@ -1843,7 +1900,7 @@ int main(int argc, char *argv[])
 	      //cout<<"Sequences size = "<<seqset(0).tell_length()<<endl;
 	      cout<<"Model size = "<<DMM->length() <<endl;
 	      cout<<"Order = "<<order<<endl;
-	      if ((SpM==1)||(Poly==1)||(PolyM==1))
+	      if ((SpM==1)||(Poly==1)||(PolyM==1)||(Smax==1))
 		{
 		  cout<<"Degree = "<<degree<<endl;
 		}
@@ -2053,6 +2110,7 @@ int main(int argc, char *argv[])
 	  //Splines_H method = 2
 	  //Splines method = 3
 	  //Polynomial_M method = 4
+	      //Softmax_M method = 5
 	  ostringstream oss;
 	  oss<< output_file <<".config_sm.out";
 	  string conf = oss.str();
@@ -2109,6 +2167,9 @@ int main(int argc, char *argv[])
 		  cout<<"Output file: "<< output_file <<".simulation_sm.out"<<endl;
 		}
 	    }
+
+	  //DRIMM 2.7: the DMM was not deleted (memory leak)
+	  delete DMM;
 	}
       //=====================================
       // Sum in sequences of sequence_file
@@ -2132,6 +2193,9 @@ int main(int argc, char *argv[])
 		}
 	      else
 		{
+		  //DRIMM 2.7: n had only one element (heap-buffer-overflow with several sequences)
+		  delete[] n;
+		  n = new long [nbs];
 		  for(i=0;i<nbs;i++)
 		    {
 		      n[i] = model_size ; 
@@ -2153,7 +2217,7 @@ int main(int argc, char *argv[])
 	      cout<<"}"<<endl;
 	      cout<<"Sequences = "<<sequence_sum_file<<endl;
 	      cout<<"Order = "<<order<<endl;
-	      if ((SpM==1)||(Poly==1)||(PolyM==1))
+	      if ((SpM==1)||(Poly==1)||(PolyM==1)||(Smax==1))
 		{
 		  cout<<"Degree = "<<degree<<endl;
 		}
@@ -2167,7 +2231,7 @@ int main(int argc, char *argv[])
 	  //========================================
 	  //Estimation of a DMM on all the sequence
 	  //different methods
-	  Drifting_Markov * DMM;
+	  Drifting_Markov * DMM=NULL;
 	  if(ns==1)
 	    {
 	      if (Poly==1)
@@ -2177,6 +2241,10 @@ int main(int argc, char *argv[])
 	      if (PolyM==1)
 		{
 		  DMM = new Polynomial_M(degree, seqset, n); 	
+		}
+	      if (Smax==1)
+		{
+		  DMM = new Softmax_M(degree, seqset, n); 	
 		}
 	      if (SpM==1)
 		{
@@ -2201,17 +2269,21 @@ int main(int argc, char *argv[])
 		{
 		  DMM = new Polynomial_M(degree, seqset); 	
 		}
+	      if (Smax==1)
+		{
+		  DMM = new Softmax_M(degree, seqset); 	
+		}
 	      if (SpM==1)
 		{
 		  DMM = new Splines_M(degree, seqset ,N);	
 		}
 	      if (SpH==1)
 		{
-		  DMM = new Splines_H(N, seqset,Nar);
+		  DMM = new Splines_H(N, seqset,Nar, NULL);
 		} 
 	      if (Spl==1)
 		{
-		  DMM = new Splines(N, seqset ,Nar);
+		  DMM = new Splines(N, seqset ,Nar, NULL);
 		}
 	    }
 	  //========================================
@@ -2413,6 +2485,7 @@ int main(int argc, char *argv[])
 	  //Splines_H method = 2
 	  //Splines method = 3
 	  //Polynomial_M method = 4
+	      //Softmax_M method = 5
 	  ostringstream oss;
 	  oss<< output_file <<".config_ss.out";
 	  string conf = oss.str();
@@ -2469,8 +2542,14 @@ int main(int argc, char *argv[])
 		  cout<<"Output file: "<< output_file <<".simulation_ss.out"<<endl;
 		}
 	    }
+
+	  //DRIMM 2.7: the DMM was not deleted (memory leak)
+	  delete DMM;
 	}
 
+      //DRIMM 2.7: the model sizes were not freed (memory leak)
+      delete[] n;
+      n=NULL;
     }
 
   /*************************************/
@@ -2494,7 +2573,7 @@ int main(int argc, char *argv[])
    
       //========================================
       //Construction of a DMM by a model file
-      Drifting_Markov * DMM;
+      Drifting_Markov * DMM=NULL;
       //int bad_model=0;	 
       ifstream mf(model_file);
       int method;
@@ -2504,6 +2583,7 @@ int main(int argc, char *argv[])
       switch(method){
       case 0 : DMM = new Polynomial(model_file); break;
       case 4 : DMM = new Polynomial_M(model_file); break;
+      case 5 : DMM = new Softmax_M(model_file); break;
       case 1 : DMM = new Splines_M(model_file); break;	
       case 2 :  DMM = new Splines_H(model_file); break;
       case 3 :  DMM = new Splines(model_file); break;
@@ -2597,7 +2677,7 @@ int main(int argc, char *argv[])
 	  cout<<"Sequence size = "<<DMM->length()+1<<endl;
 	  cout<<"Model size = "<<DMM->length()<<endl;
 	  cout<<"Order = "<<order<<endl;
-	  // if ((SpM==1)||(Poly==1)||(PolyM==1))
+	  // if ((SpM==1)||(Poly==1)||(PolyM==1)||(Smax==1))
 	  //   {
 	  //     cout<<"Degree = "<<DMM->degree()<<endl;
 	  //   }
@@ -2605,7 +2685,7 @@ int main(int argc, char *argv[])
 	  //   {
 	  //     cout<<"Degree = 3"<<endl;
 	  //   }
-	  if ((method==1)||(method==0)||(method==4))
+	  if ((method==1)||(method==0)||(method==4)||(method==5))
 	    {
 	      cout<<"Degree = "<<DMM->degree()<<endl;
 	    }

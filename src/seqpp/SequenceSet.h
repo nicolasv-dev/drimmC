@@ -100,7 +100,11 @@ public :
 	delete _array_seq[i];
       }
     delete [] _array_seq;
-    delete _transl;      
+    delete _transl;
+    // DRIMM 2.7: the Coder built by the constructors was never freed (memory leak).
+    // It is deleted after the sequences, which use it.
+    if (_coder_in)
+      delete _coder;
     //if (DEBUG>0)
     //cout<<">>>>>>>>>> END Delete PrimarySequenceSet ----------"<<endl;
   }

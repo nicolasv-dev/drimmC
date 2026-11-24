@@ -106,9 +106,9 @@ CONFIG_CLEAN_VPATH_FILES =
 am__installdirs = "$(DESTDIR)$(bindir)"
 PROGRAMS = $(bin_PROGRAMS)
 am_DRIMM_OBJECTS = drimm.$(OBJEXT) Drifting_Markov.$(OBJEXT) \
-	Polynomial.$(OBJEXT) Polynomial_M.$(OBJEXT) Splines.$(OBJEXT) \
-	Splines_H.$(OBJEXT) Splines_M.$(OBJEXT) Tools.$(OBJEXT) \
-	Word.$(OBJEXT)
+	Polynomial.$(OBJEXT) Polynomial_M.$(OBJEXT) \
+	Softmax_M.$(OBJEXT) Splines.$(OBJEXT) Splines_H.$(OBJEXT) \
+	Splines_M.$(OBJEXT) Tools.$(OBJEXT) Word.$(OBJEXT)
 DRIMM_OBJECTS = $(am_DRIMM_OBJECTS)
 DRIMM_LDADD = $(LDADD)
 AM_V_lt = $(am__v_lt_@AM_V@)
@@ -117,20 +117,22 @@ am__v_lt_0 = --silent
 am__v_lt_1 = 
 am_PROBAlength_OBJECTS = proba_length.$(OBJEXT) \
 	Drifting_Markov.$(OBJEXT) Polynomial.$(OBJEXT) \
-	Polynomial_M.$(OBJEXT) Splines.$(OBJEXT) Splines_H.$(OBJEXT) \
-	Splines_M.$(OBJEXT) Tools.$(OBJEXT) Word.$(OBJEXT)
+	Polynomial_M.$(OBJEXT) Softmax_M.$(OBJEXT) Splines.$(OBJEXT) \
+	Splines_H.$(OBJEXT) Splines_M.$(OBJEXT) Tools.$(OBJEXT) \
+	Word.$(OBJEXT)
 PROBAlength_OBJECTS = $(am_PROBAlength_OBJECTS)
 PROBAlength_LDADD = $(LDADD)
 am_PROBAword_OBJECTS = proba_word.$(OBJEXT) Drifting_Markov.$(OBJEXT) \
-	Polynomial.$(OBJEXT) Polynomial_M.$(OBJEXT) Splines.$(OBJEXT) \
-	Splines_H.$(OBJEXT) Splines_M.$(OBJEXT) Tools.$(OBJEXT) \
-	Word.$(OBJEXT)
+	Polynomial.$(OBJEXT) Polynomial_M.$(OBJEXT) \
+	Softmax_M.$(OBJEXT) Splines.$(OBJEXT) Splines_H.$(OBJEXT) \
+	Splines_M.$(OBJEXT) Tools.$(OBJEXT) Word.$(OBJEXT)
 PROBAword_OBJECTS = $(am_PROBAword_OBJECTS)
 PROBAword_LDADD = $(LDADD)
 am_PVALUEdmm_OBJECTS = pvalue_dmm.$(OBJEXT) Drifting_Markov.$(OBJEXT) \
-	Polynomial.$(OBJEXT) Polynomial_M.$(OBJEXT) Splines.$(OBJEXT) \
-	Splines_H.$(OBJEXT) Splines_M.$(OBJEXT) Tools.$(OBJEXT) \
-	Word.$(OBJEXT) automate.$(OBJEXT)
+	Polynomial.$(OBJEXT) Polynomial_M.$(OBJEXT) \
+	Softmax_M.$(OBJEXT) Splines.$(OBJEXT) Splines_H.$(OBJEXT) \
+	Splines_M.$(OBJEXT) Tools.$(OBJEXT) Word.$(OBJEXT) \
+	automate.$(OBJEXT)
 PVALUEdmm_OBJECTS = $(am_PVALUEdmm_OBJECTS)
 PVALUEdmm_LDADD = $(LDADD)
 AM_V_P = $(am__v_P_@AM_V@)
@@ -150,11 +152,12 @@ depcomp = $(SHELL) $(top_srcdir)/depcomp
 am__maybe_remake_depfiles = depfiles
 am__depfiles_remade = ./$(DEPDIR)/Drifting_Markov.Po \
 	./$(DEPDIR)/Polynomial.Po ./$(DEPDIR)/Polynomial_M.Po \
-	./$(DEPDIR)/Splines.Po ./$(DEPDIR)/Splines_H.Po \
-	./$(DEPDIR)/Splines_M.Po ./$(DEPDIR)/Tools.Po \
-	./$(DEPDIR)/Word.Po ./$(DEPDIR)/automate.Po \
-	./$(DEPDIR)/drimm.Po ./$(DEPDIR)/proba_length.Po \
-	./$(DEPDIR)/proba_word.Po ./$(DEPDIR)/pvalue_dmm.Po
+	./$(DEPDIR)/Softmax_M.Po ./$(DEPDIR)/Splines.Po \
+	./$(DEPDIR)/Splines_H.Po ./$(DEPDIR)/Splines_M.Po \
+	./$(DEPDIR)/Tools.Po ./$(DEPDIR)/Word.Po \
+	./$(DEPDIR)/automate.Po ./$(DEPDIR)/drimm.Po \
+	./$(DEPDIR)/proba_length.Po ./$(DEPDIR)/proba_word.Po \
+	./$(DEPDIR)/pvalue_dmm.Po
 am__mv = mv -f
 CXXCOMPILE = $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) \
 	$(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS)
@@ -390,16 +393,16 @@ target_alias = @target_alias@
 top_build_prefix = @top_build_prefix@
 top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
-DRIMM_SOURCES = drimm.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h
-PVALUEdmm_SOURCES = pvalue_dmm.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h automate.cc automate.h
-PROBAword_SOURCES = proba_word.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h
-PROBAlength_SOURCES = proba_length.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h
+DRIMM_SOURCES = drimm.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Softmax_M.cc Softmax_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h
+PVALUEdmm_SOURCES = pvalue_dmm.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Softmax_M.cc Softmax_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h automate.cc automate.h
+PROBAword_SOURCES = proba_word.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Softmax_M.cc Softmax_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h
+PROBAlength_SOURCES = proba_length.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Softmax_M.cc Softmax_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h
 
-#PVALUEhmm_SOURCES = pvalue_hmm.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h HMMSegmentation.cc HMMSegmentation.h
+#PVALUEhmm_SOURCES = pvalue_hmm.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Softmax_M.cc Softmax_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h HMMSegmentation.cc HMMSegmentation.h
 
-#DISTdmm_SOURCES = distance.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h
+#DISTdmm_SOURCES = distance.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Softmax_M.cc Softmax_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h
 
-#ZSCOREdmm_SOURCES = zscore.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h
+#ZSCOREdmm_SOURCES = zscore.cc Drifting_Markov.cc Drifting_Markov.h Polynomial.cc Polynomial.h Polynomial_M.cc Polynomial_M.h Softmax_M.cc Softmax_M.h Splines.cc Splines.h Splines_H.cc Splines_H.h Splines_M.cc Splines_M.h Tools.cc Tools.h Word.cc Word.h
 SUBDIRS = lapack blas seqpp argtable2
 AM_LDFLAGS = `@GSLCONFIG@ --libs` argtable2/libargtable2.la seqpp/libseqpp.a lapack/libLapack.a blas/libBlas.a @FLIBS@ -lgsl -lgslcblas
 AM_CXXFLAGS = `@GSLCONFIG@ --cflags` `@GSLCONFIG@ --libs` -fpic -Wall -Wextra 
@@ -513,6 +516,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Drifting_Markov.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Polynomial.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Polynomial_M.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Softmax_M.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Splines.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Splines_H.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/Splines_M.Po@am__quote@ # am--include-marker
@@ -759,6 +763,7 @@ distclean: distclean-recursive
 		-rm -f ./$(DEPDIR)/Drifting_Markov.Po
 	-rm -f ./$(DEPDIR)/Polynomial.Po
 	-rm -f ./$(DEPDIR)/Polynomial_M.Po
+	-rm -f ./$(DEPDIR)/Softmax_M.Po
 	-rm -f ./$(DEPDIR)/Splines.Po
 	-rm -f ./$(DEPDIR)/Splines_H.Po
 	-rm -f ./$(DEPDIR)/Splines_M.Po
@@ -817,6 +822,7 @@ maintainer-clean: maintainer-clean-recursive
 		-rm -f ./$(DEPDIR)/Drifting_Markov.Po
 	-rm -f ./$(DEPDIR)/Polynomial.Po
 	-rm -f ./$(DEPDIR)/Polynomial_M.Po
+	-rm -f ./$(DEPDIR)/Softmax_M.Po
 	-rm -f ./$(DEPDIR)/Splines.Po
 	-rm -f ./$(DEPDIR)/Splines_H.Po
 	-rm -f ./$(DEPDIR)/Splines_M.Po
