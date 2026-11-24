@@ -1,6 +1,6 @@
 /* Softmax_M.h
  *
- * Copyright (C) 2026 (DRIMM 2.7, class added on 2026-11-24)
+ * Copyright (C) 2026 Nicolas Vergne (class added in DRIMM 2.7)
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
