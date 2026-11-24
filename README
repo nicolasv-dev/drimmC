@@ -90,6 +90,9 @@ Use 2: DMM is given in a model file
                                               -n can not be used.
  -Poly                                        Estimation by polynom (stochastic matrices).
  -PolyM                                       Estimation by polynom (no stochastic matrices).
+ -Softmax                                     (DRIMM 2.7) Softmax DMM: Pi_t(u,v) = exp(eta_uv(t/n)) / sum_w exp(eta_uw(t/n))
+                                              with eta_uv a polynom of degree -deg (Legendre basis).
+                                              Maximum likelihood by Newton-Raphson (stochastic matrices).
  -out <basename>                              Basename for all output files
                                               Output 'basename.config_<num>.out' with -s.
                                               Output 'basename.config_sm.out' with -sm.
@@ -109,21 +112,23 @@ Use 2: DMM is given in a model file
  -n <model_size>0> OR <model_size_file>       A model size OR a file containing a model size for each sequence
                                               Must be used with -s, -sm or -ss.
                                               With s, model_size_file contain one model size by sequence
-                                              With sm, model_size_file contain nbs model sizes, 
+                                              With sm, model_size_file contain nbs model sizes,
                                               with nbs the number of sequences of <sequence_mean_file>
-                                              With ss, model_size_file can not be used 
-                                              With -SpM, -SpH or -Spl, this option -n can not be used 
+                                              With ss, model_size_file can not be used
+                                              With -SpM, -SpH or -Spl, this option -n can not be used
  -order <order>=0>                            Order of the DMM (Use 1).
                                               Order must be > 0 with -SpM or -SpH.
  -deg <degree>=0>                             Degree of the DMM (Use 1).
                                               Degree is useless with -SpH and -Spl. Degree is 3.
  -N <Number of segments>0>                    Number of segments in the case of estimation by splines.
  -Nar <Number of ar>0>                        Number of allers et retours with -Spl and -SpH.
-                                              (DRIMM 2.7) Two-sided allers et retours: converges to the least
-                                              squares estimator of the C1 cubic splines (the one-sided
-                                              allers et retours of DRIMM <= 2.5 diverge).
+                                              (DRIMM 2.7) Two-sided allers et retours:
+                                              the value and the derivative at each knot are re-estimated
+                                              with the data of the two adjacent segments (block Gauss-Seidel).
+                                              Converges to the least squares estimator of the C1 cubic splines.
+                                              (the one-sided allers et retours of DRIMM <= 2.5 diverge).
  -cf <model_file>                             DMM is given by the <model_file> (Use 2).
-                                              Must be used with -Poly, -PolyM, -Spl, -SpM, or -SpH.
+                                              Must be used with -Poly, -PolyM, -Softmax, -Spl, -SpM, or -SpH.
  -L                                           Compute the log-likelihood on the estimated sequences (Use 1).
  -AIC                                         Compute the AIC on the estimated sequences (Use 1).
  -BIC                                         Compute the BIC on the estimated sequences (Use 1).
@@ -133,14 +138,14 @@ Use 2: DMM is given in a model file
  -law                                         Compute the stationary law of the DMM.
                                               basename.trace_stat_<num>.out is an output containing the stationary law.
                                               <num> is an integer designing the number of the sequence.
- -slaw <in_l>0> <out_l>0>                     Compute the stationary law of the DMM between <in_l> and <out_l>.
-                                              basename.trace_stat_segment_<num>.out is an output containing the stationary law.
+ -slaw <in_l>=0> <out_l>=0>                   Compute the stationary law of the DMM between <in_l> and <out_l>.
+                                              basename.trace_stat_<num>_<in_l>_<out_l>.out is an output containing the stationary law.
                                               <num> is an integer designing the number of the sequence.
  -dist                                        Compute distributions of the DMM.
                                               basename.trace_dist_<num>.out is an output containing the distributions.
                                               <num> is an integer designing the number of the sequence.
- -sdist <in_d>0> <out_d>0>                    Compute the distribution of the DMM between <in_d> and <out_d>.
-                                              basename.trace_dist_segment_<num>.out is an output containing the distributions.
+ -sdist <in_d>=0> <out_d>=0>                  Compute the distribution of the DMM between <in_d> and <out_d>.
+                                              basename.trace_dist_<num>_<in_l>_<out_l>.out is an output containing the distributions.
                                               <num> is an integer designing the number of the sequence.
  -nv                                          Mode 'not verbose'.
  -pi                                          Return files 'basename.Pit_<num>.out' or 'basename.Pit_sm.out'
@@ -149,23 +154,35 @@ Use 2: DMM is given in a model file
                                               <num> is an integer designing the number of the sequence.
  -simu  <nb_simu>0>                           Return files 'basename.simulation_<num>.out' or 'basename.simulation_sm.out'
                                               or 'basename.simulation_ss.out' or 'basename.simulation.out'
-                                              containing nb_simu sequences simulated by the DMM 
+                                              containing nb_simu sequences simulated by the DMM
                                               <num> is an integer designing the number of the sequence.
  -R <s1R>0> <in_R>=0> <out_R>=0>              Compute the reliability between <in_R> and <out_R>
+                                              basename.trace_R_<num>_<in_R>_<out_R>.out is an output containing the reliability.
+                                              <num> is an integer designing the number of the sequence.
  -A <s1M>0> <in_A>=0> <out_A>=0>              Compute the pointwise availability between <in_A> and <out_A>
+                                              basename.trace_A_<num>_<in_A>_<out_A>.out is an output containing the availability.
+                                              <num> is an integer designing the number of the sequence.
  -M <s1M>0> <in_M>=0> <out_M>=0>              Compute the maintainability between <in_M> and <out_M>
+                                              basename.trace_M_<num>_<in_M>_<out_M>.out is an output containing the maintainability.
+                                              <num> is an integer designing the number of the sequence.
  -lb <s1lb>0> <in_lb>=0> <out_lb>=0>          Compute the BMP-failure rate between <in_lb> and <out_lb>
+                                              basename.trace_lb_<num>_<in_lb>_<out_lb>.out is an output containing the BMP-failure rate.
+                                              <num> is an integer designing the number of the sequence.
  -r <s1r>0> <in_r>=0> <out_r>=0>              Compute the RG-failure rate between <in_r> and <out_r>
+                                              basename.trace_r_<num>_<in_r>_<out_r>.out is an output containing the RG-failure rate.
+                                              <num> is an integer designing the number of the sequence.
+                                              s1R, s1M, s1A, s1lb and s1r have to be lesser than alphabet size
  -h                                           Print this help.
 
 ====================
 HELP for PVALUEdmm :
 ====================
 
-This program is dedicaced to the computation of pvalue of wordsResults are given at this order:
- Word Nobs Expectation -log(P(N>Nobs) P(N>Nobs)      if  Nobs>=E(N)
-                                 OR                                
- Word Nobs Expectation +log(P(N<Nobs) P(N<Nobs)      if  Nobs<E(N) 
+This program is dedicaced to the computation of pvalue of words.
+Results are given at this order:
+ Word Nobs Expectation -log10(P(N>=Nobs)) P(N>=Nobs)  if  Nobs>=E(N)
+                                 OR
+ Word Nobs Expectation +log10(P(N<=Nobs)) P(N<=Nobs)  if  Nobs<E(N)
 
 
 There is one way to use the program :

@@ -29,7 +29,8 @@
 #include "automate.h"
 
 // Commentary in the shell
-int VERBOSE = 1;
+//DRIMM 2.7: no progress messages, the output is the result line only
+int VERBOSE = 0;
 
 
 //===========================================================================================
@@ -125,7 +126,7 @@ int main(int argc, char *argv[])
 		      <<"##### BAD OPTIONS #####"<<endl
 		      <<"#######################"<<endl
 		      <<endl;
-		  cerr<<"PVALUEdmm is part of DRIMM v2.5"<<endl<<endl;
+		  cerr<<"PVALUEdmm is part of DRIMM v2.7"<<endl<<endl;
 		  cerr << "WAY TO DO : "<<argv[0]<<endl
 		       << " -w <word>"<<endl
 		       << " -c <Nobs>=0>"<<endl
@@ -154,7 +155,7 @@ int main(int argc, char *argv[])
 	  <<endl
 	  <<endl;
 
-      cout<<"PVALUEdmm is part of DRIMM v2.5"<<endl<<endl;
+      cout<<"PVALUEdmm is part of DRIMM v2.7"<<endl<<endl;
       
       cout<<"Use 0: PVALUEdmm -h"
 	  <<endl<<endl;
@@ -172,7 +173,7 @@ int main(int argc, char *argv[])
       cout<<"                                   PVALUEdmm                                  "<<endl;
       cout<<"=============================================================================="<<endl;
       cout<<endl;
-      cout<<"This program is dedicaced to the computation of pvalue of words";
+      cout<<"This program is dedicaced to the computation of pvalue of words."<<endl;
       cout<<"Results are given at this order:"<<endl; 
       cout<<" Word Nobs Expectation -log10(P(N>=Nobs)) P(N>=Nobs)  if  Nobs>=E(N)"<<endl;
       cout<<"                                 OR                                "<<endl;
@@ -316,7 +317,9 @@ int main(int argc, char *argv[])
   Automate a = creer_automate(word, s, order, &size);
   int *values = get_automate(a, s, order, size);
   
-  ecrire_automate(a,word, s, order, size);
+  //DRIMM 2.7: the automaton is no longer printed (debugging output in the format of SPatt,
+  //which was mixed with the result)
+  //ecrire_automate(a,word, s, order, size);
   
   int PQ_order, PQ_alphabet_size;
   int * startcode = new int [nbst];	 

@@ -114,7 +114,10 @@ PVALUEdmm: exact p-values for drifting models (see note_pvalue_dmm.pdf)
     stationary approximation).
   * cases not handled by the automaton (order 0, or word not longer than the order):
     PVALUEdmm stops with an explicit message instead of crashing or giving a wrong value.
-  * the debugging output of DRIMM 2.5 is removed.
+  * the debugging output of DRIMM 2.5 is removed, as well as the description of the
+    automaton (format of SPatt) and the progress message, which were mixed with the result:
+    the output is now the single line
+      word Nobs E(N) -log10(P(N>=Nobs)) P(N>=Nobs)   (or +log10(P(N<=Nobs)) P(N<=Nobs)).
 
 LOG-LIKELIHOOD
   * Drifting_Markov::log_likelihood: the first k letters are scored by log Mu(first word), Mu
@@ -147,6 +150,8 @@ OTHER
     by make (unless ./configure --enable-maintainer-mode), so that a clone of the git
     repository is built with ./configure && make, without autotools, as an archive.
   * Authors of the documentation (doc/softmax, doc/pvalue) and copyright of Softmax_M.
+  * README: the help of the four programs is the one they print with -h (the help of
+    DRIMM 2.3 was not up to date); PVALUEdmm, PROBAword and PROBAlength announce version 2.7.
 
 Checks of DRIMM 2.7: -Spl and -SpH give exactly (byte for byte: configuration files, L, AIC,
 BIC, stationary laws) the two-sided estimators described above (24 runs, order 1 and 2,

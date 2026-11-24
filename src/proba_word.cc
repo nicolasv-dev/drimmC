@@ -135,7 +135,7 @@ int main(int argc, char *argv[])
 		      <<"##### BAD OPTIONS #####"<<endl
 		      <<"#######################"<<endl
 		      <<endl;
-		  cerr<<"PROBAword is part of DRIMM v2.5"<<endl<<endl;
+		  cerr<<"PROBAword is part of DRIMM v2.7"<<endl<<endl;
 		  cerr << "WAY TO DO : "<< argv[0]<<endl
 		       << " -w <word>"<<endl
 		       << " -a <alphabet_file>"<<endl
@@ -164,7 +164,7 @@ int main(int argc, char *argv[])
 	  <<endl
 	  <<endl;
 
-      cout<<"PROBAword is part of DRIMM v2.5"<<endl<<endl;
+      cout<<"PROBAword is part of DRIMM v2.7"<<endl<<endl;
       
       cout<<"Use 0: PROBAword -h"
 	  <<endl<<endl;
