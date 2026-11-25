@@ -1,8 +1,9 @@
 DRIMM (DRIfting Markov Models) -- history of the versions
 =========================================================
 
-Published versions: 1.1 (first published version), 2.1, 2.3. DRIMM 2.5 (December 2025) was an
-internal version, never released.
+Published versions: 1.1 (first published version, 2007), 2.1, 2.3. DRIMM 2.5 (December 2025)
+was an internal version, never released. All the versions since 1.1 are in the git repository
+(tags v1.1, v2.1, v2.3.0, v2.3, v2.5, v2.7).
 
 
 -------------------------------------------------------------------------------------------
@@ -165,28 +166,52 @@ DRIMM 2.5 (2025-12-02, internal version, never released)
 -------------------------------------------------------------------------------------------
   * New method of normalization of the transition matrices: the negative values of the
     estimated transition matrices (and of the distributions) are set to 0 before the
-    renormalization of each row, instead of being replaced by their absolute values
-    (-Poly, -PolyM, -SpM, -SpH, last segment of -Spl, distributions of Drifting_Markov).
+    renormalization of each row, instead of being replaced by their absolute values as in
+    DRIMM 2.3 (-Poly, -PolyM, -SpM, -SpH, last segment of -Spl, distributions of
+    Drifting_Markov).
   * -Poly with -sm: the mean transition matrices are normalized (normalize_TM).
-  * AIC = -2L + 2k and BIC = -2L + k log(n) (DRIMM 2.3: 2L - 2k and 2L - k log(n)).
 
 
 -------------------------------------------------------------------------------------------
-DRIMM 2.3 (new version of DRIMM 1.1 and DRIMM 2.1)
+DRIMM 2.3 (archives of 2018-05-02, 2021-02-09 and 2025-11-18)
 -------------------------------------------------------------------------------------------
+  2.3.0 (2018-05-02)
+  * -Poly, configuration file: the probabilities are written with 8 decimals and the last one
+    of each row is 1 minus the sum of the others, so that the rows sum to 1.
+  2.3 (2021-02-09)
+  * NEWS file; version number in the messages of the programs.
+  * -Poly, order >= 1: the last position of the sequence is used for the estimation.
+  revision of 2025-11-18
+  * configure.ac updated for recent versions of the autotools (AC_CONFIG_HEADERS, LT_INIT).
+  * AIC = -2L + 2k and BIC = -2L + k log(n) (before: 2L - 2k and 2L - k log(n)).
+  * Debugging output added in PVALUEdmm (removed in DRIMM 2.7).
+
+
+-------------------------------------------------------------------------------------------
+DRIMM 2.1 (2018 at the latest)
+-------------------------------------------------------------------------------------------
+  Changes since DRIMM 1.1, from the comparison of the sources and from the NEWS of DRIMM 2.3
+  (which listed them as the evolutions since 1.1):
   * DRIMM no longer uses the Seqpp library (an old library that is not maintained): the public
-    code of Seqpp is integrated in DRIMM.
+    code of Seqpp is integrated in DRIMM (src/seqpp).
   * DRIMM no longer uses the Spatt program to compute p-values: the algorithm of Spatt has been
-    recoded in DRIMM (PVALUEdmm).
+    recoded in DRIMM (PVALUEdmm, automaton in automate.cc). The programs of 1.1 (PVALUE,
+    PVALUEvh, PROBA, PROBAvh) are replaced by PVALUEdmm, PROBAword and PROBAlength.
+  * New estimator -PolyM (class Polynomial_M).
   * Measures of reliability: reliability, availability, maintainability and failure rates.
-  * Different types of data. One can use:
-      A. one sample path (complete or incomplete);
-      B. several sample paths (complete or incomplete, same lengths or different lengths).
+  * Different types of data: one or several sample paths (options -s, -sm, -ss; 1.1: -fs,
+    -fsm), complete or incomplete (model size -n), of the same or different lengths.
   * Some bugs have been fixed.
+  The archive drimm-2.1.tar.bz2 was rebuilt on 2020-09-03; its sources are those of DRIMM 2.3.0
+  (2018-02-27) except Polynomial.cc and Splines_M.h.
 
 
 -------------------------------------------------------------------------------------------
-DRIMM 2.1 and DRIMM 1.1
+DRIMM 1.1 (2007, first published version)
 -------------------------------------------------------------------------------------------
-  DRIMM 1.1 is the first published version and DRIMM 2.1 the version published before 2.3.
-  No list of their changes has been kept.
+  * Estimation of polynomial drifting Markov models (-Poly) and of polynomial spline drifting
+    Markov models (-SpM, -SpH, -Spl), on one sequence (-fs) or as a mean over several
+    sequences (-fsm).
+  * Log-likelihood, AIC, BIC, stationary laws, distributions, simulation.
+  * Programs PVALUE and PROBA (p-values and probabilities of words), and PVALUEvh and PROBAvh
+    (versions following van Helden).
