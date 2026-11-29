@@ -110,8 +110,9 @@ DRIMM is free software, distributed under the GNU General Public License (see
 [`COPYING`](COPYING)).
 
 Author: Nicolas Vergne (Université de Rouen Normandie). For bugs and suggestions, please
-open an issue on [plmlab](https://plmlab.math.cnrs.fr/lmrs/statistique/drimmc) or write to
+open an issue on [GitHub](https://github.com/nicolasv-dev/drimmC/issues) or write to
 nicolas.vergne@univ-rouen.fr with the subject "DRIMM feedback".
 
-Development takes place on plmlab: https://plmlab.math.cnrs.fr/lmrs/statistique/drimmc.
-The GitHub repository https://github.com/nicolasv-dev/drimmC is a read-only mirror.
+The reference repository is on [PLMLab](https://plmlab.math.cnrs.fr/lmrs/statistique/drimmc);
+it is mirrored on [GitHub](https://github.com/nicolasv-dev/drimmC), where anyone can open an
+issue. Changes proposed on GitHub are integrated in the PLMLab repository, then mirrored.
