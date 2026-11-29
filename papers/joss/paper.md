@@ -105,7 +105,9 @@ autotools (`./configure && make`).
 The results of DRIMM agree with those of drimmR on the genome of the bacteriophage lambda
 (estimated matrices, log-likelihood, AIC, BIC, reliability), the p-values of `PVALUEdmm`
 with exact distributions obtained by enumerating all the sequences of small models, and the
-softmax estimator with an independent maximum likelihood optimization.
+softmax estimator with an independent maximum likelihood optimization. These comparisons
+are part of the tests run by `make check` and by the continuous integration of the
+repository.
 
 # Example
 
@@ -148,7 +150,8 @@ with exact computations, with independent implementations and with the R package
 # Acknowledgements
 
 The author thanks Grégory Nuel for the automaton and the algorithms of SPatt on which
-`PVALUEdmm` is based, the developers of seq++, Geoffray Brelurut, who identified the
+`PVALUEdmm` is based, the developers of seq++, Arnaud Lefebvre for his help with the
+development of the previous versions of DRIMM, Geoffray Brelurut, who identified the
 limitation of the former p-value algorithm for drifting models, and Vlad Stefan Barbu for the
 reliability measures.
 

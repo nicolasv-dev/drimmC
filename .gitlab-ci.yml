@@ -1,0 +1,28 @@
+# Continuous integration of DRIMM: build and tests ("make check").
+# Ubuntu 22.04 (GCC 11, gfortran, GSL), the system on which DRIMM 2.7 is developed.
+image: docker.io/library/ubuntu:22.04
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+build_and_check:
+  stage: test
+  interruptible: true
+  before_script:
+    - apt-get update -qq
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends
+        build-essential gfortran libgsl-dev
+  script:
+    - ./configure
+    - make -j4
+    - make check
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - test-suite.log
+      - tests/*.log

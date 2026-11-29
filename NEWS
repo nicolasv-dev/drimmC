@@ -7,6 +7,19 @@ was an internal version, never released. All the versions since 1.1 are in the g
 
 
 -------------------------------------------------------------------------------------------
+Development version (after 2.7)
+-------------------------------------------------------------------------------------------
+TESTS: "make check" runs tests/lambda.sh (log-likelihood, AIC, BIC of -Poly, -Softmax, -SpM on
+  the phage lambda genome, reloading with -cf), tests/pvalue.sh (exact p-values of PVALUEdmm
+  against the enumeration of all the sequences of a small model) and tests/reliability.sh
+  (reliability and availability, as computed by the R package drimmR).
+CONTINUOUS INTEGRATION: .gitlab-ci.yml builds DRIMM and runs "make check" (Ubuntu 22.04).
+BUILD: src/seqpp/Makefile.am looked for the headers of seq++ in a directory that does not
+  exist; building outside the source directory (e.g. "make distcheck") now works.
+JOSS paper: papers/joss.
+
+
+-------------------------------------------------------------------------------------------
 DRIMM 2.7 (2026-11-24)
 -------------------------------------------------------------------------------------------
 All the changes since DRIMM 2.5 (for all the changes since the last published version, 2.3,
