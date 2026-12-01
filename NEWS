@@ -17,6 +17,24 @@ CONTINUOUS INTEGRATION: .gitlab-ci.yml builds DRIMM and runs "make check" (Ubunt
 BUILD: src/seqpp/Makefile.am looked for the headers of seq++ in a directory that does not
   exist; building outside the source directory (e.g. "make distcheck") now works.
 JOSS paper: papers/joss.
+PROBAlength (src/proba_length.cc): bug fixes
+  * The exit code is 0 on success (it was always 1).
+  * The words of size w of a sequence of size L start at positions 0 .. L-w: by default all
+    these positions are computed (2.7 stopped at L-w-2, e.g. 48494 instead of 48496 for w = 6
+    on the phage lambda genome, because it used the model size L-1 instead of the size of
+    each sequence). With -pos <in> <out>, <out> must be at most L-w: a larger value stops
+    with an explicit error before writing the output file (2.7 read past the end of the
+    sequence: "bad index for requested position", or truncated words).
+  * The current word is reset for each sequence of a multi-sequence file.
+CONFIGURATION FILES: DRIMM -cf, PVALUEdmm, PROBAword and PROBAlength check the model file
+  while reading it (src/Tools.cc: config_method, config_read, config_check_header,
+  config_check_end) and stop with an explicit error ("Error reading the configuration file
+  ...") on a value that cannot be read (e.g. "//" comments), a truncated file, unexpected data
+  after the last coefficient, an unknown method or a bad alphabet size, model size, order,
+  degree or number of segments. 2.7 computed with garbage values (e.g. a model size
+  94382004047248), and DRIMM -cf read an unknown method as a polynomial model.
+TESTS: tests/probalength.sh (positions and exit code of PROBAlength on the phage lambda
+  genome) and tests/config.sh (malformed configuration files).
 
 
 -------------------------------------------------------------------------------------------

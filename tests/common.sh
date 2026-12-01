@@ -39,3 +39,14 @@ finish() {
   fi
   exit 0
 }
+
+# check NAME COMMAND...: the command (a test) must succeed
+check() {
+  check_name=$1; shift
+  if "$@"; then
+    echo "PASS: $check_name"
+  else
+    echo "FAIL: $check_name"
+    failures=$((failures + 1))
+  fi
+}

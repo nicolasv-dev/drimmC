@@ -60,7 +60,8 @@ int main(int argc, char *argv[])
   short g_out=-1;
   int size=0;
   int h=-1;
-  int i,k;
+  long i;
+  int k;
   
   while (num_arg < argc)
     {
@@ -138,7 +139,7 @@ int main(int argc, char *argv[])
 		    num_arg++;
 		    if(num_arg  < argc && is_number(argv[num_arg]) )
 		      {
-			in = atoi(argv[num_arg]);
+			in = atol(argv[num_arg]);
 			g_in=1;
 			num_arg++ ;
 		      }
@@ -149,7 +150,7 @@ int main(int argc, char *argv[])
 		      }
 		    if(num_arg  < argc && is_number(argv[num_arg]) )
 		      {
-			out = atoi(argv[num_arg]);
+			out = atol(argv[num_arg]);
 			g_out=1;
 			num_arg++;
 		      }
@@ -292,110 +293,94 @@ int main(int argc, char *argv[])
   Drifting_Markov * DMM;
      
   //========================================
-  //Construction of a DMM by a model file
-  ifstream mf(config_file);
-  int method;
-  mf>>method;
-  mf.close();
- 
-  if(method==0)
-    {
-      DMM = new Polynomial(config_file); 
-    }	
-  if(method==4)
-    {
-      DMM = new Polynomial_M(config_file); 
-    }	
-  if(method==5)
-    {
-      DMM = new Softmax_M(config_file); 
-    }	
-  if(method==1)
-    {
-      DMM = new Splines_M(config_file);	
-    }
-  if(method==2)
-    {
-      DMM = new Splines_H(config_file);
-    }
-  if(method==3)
-    {
-      DMM = new Splines(config_file);
-    }
+  //Construction of a DMM by a model file (the file is checked while it is read)
+  int method=config_method(config_file);
+  switch(method){
+  case 0 : DMM = new Polynomial(config_file); break;
+  case 4 : DMM = new Polynomial_M(config_file); break;
+  case 5 : DMM = new Softmax_M(config_file); break;
+  case 1 : DMM = new Splines_M(config_file); break;
+  case 2 : DMM = new Splines_H(config_file); break;
+  default : DMM = new Splines(config_file); break; // method 3
+  }
 
   //========================================
 
   short order=DMM->order();
-  int sequence_size= DMM->length();
-  long t = sequence_size-size;
   double proba;
   string word;
   const char * cword;
 
-
-  //Result file
-  
-  // ostringstream oss;
-  // oss<< output_file <<".probalength_"<<size<<".out";
-  // oss<< output_file <<".pl"<<size<<".out";
-  /// const char * result=oss.str().c_str();
-  
-  string s = to_string(size);
-  const char * sizechar = s.c_str();
-  char result[strlen(output_file) + strlen(".probalength_") +strlen(sizechar) + strlen(".out")];
-  strcpy(result,output_file);
-  strcat(result,".probalength_");
-  strcat(result,sizechar);
-  strcat(result,".out");
-  
-  ofstream pr(result);
-  
-  if(VERBOSE)
-    {
-      cout<<"Output file: "<< output_file <<".probalength_"<<size<<".out"<<endl;
-    }
-
-  //Loop on sequences
+  //Sequences and positions: the words of size <word_size> start at positions
+  //0 .. L-w of a sequence of size L (the whole sequence by default)
   const SequenceSet seqset(sequences_file, alphabet_file, order);
   int nbs=seqset.tell_nb_sequence();
   for(k=0;k<nbs;k++)
     {
+      long last=seqset.tell_length_seq(k)-size;
+      if (last < 0)
+	{
+	  cerr<<"Error: sequence "<<k<<" (size "<<seqset.tell_length_seq(k)
+	      <<") is shorter than the word size "<<size<<"."<<endl;
+	  delete DMM;
+	  return 1;
+	}
+      if ((pos==1)&&((in<0)||(out>last)))
+	{
+	  cerr<<"Error: -pos "<<in<<" "<<out<<": the positions of the words of size "<<size
+	      <<" in sequence "<<k<<" (size "<<seqset.tell_length_seq(k)<<") are 0 .. "
+	      <<last<<" (<out> must be at most "<<last<<")."<<endl;
+	  delete DMM;
+	  return 1;
+	}
+    }
+
+  //Result file
+  string result = string(output_file) + ".probalength_" + to_string(size) + ".out";
+  ofstream pr(result.c_str());
+  if (!pr.good())
+    {
+      cerr<<"Unable to open file "<<result<<endl;
+      delete DMM;
+      return 1;
+    }
+
+  if(VERBOSE)
+    {
+      cout<<"Output file: "<< result <<endl;
+    }
+
+  //Loop on sequences
+  for(k=0;k<nbs;k++)
+    {
       pr<<">Sequence "<<k<<endl;
+      long first=0;
+      long last=seqset.tell_length_seq(k)-size;
       if (pos==1)
 	{
-	  for(i=in;(long)(i)<in+size;i++)
+	  first=in;
+	  last=out;
+	}
+      word="";
+      for(i=first;(long)(i)<first+size;i++)
+	{
+	  word=word+alpha.int_to_str(seqset(k).tell_int(i));
+	}
+      for (i=first;(long)(i)<=last;i++)
+	{
+	  cword=word.c_str();
+	  Word mot(cword,alphabet_file);
+	  proba=mot.proba(i,*DMM);
+	  pr<<i<<" "<<word<<" "<<proba<<endl;
+	  if ((long)(i)<last)
 	    {
-	      word=word+alpha.int_to_str(seqset(k).tell_int(i));		     
-	    }	
-	  for (i=in;(long)(i)<out+1;i++)
-	    {
-	      cword=word.c_str();
-	      Word mot(cword,alphabet_file);
-	      proba=mot.proba(i,*DMM);
-	      pr<<i<<" "<<word<<" "<<proba<<endl;
 	      word=word.substr(1,size-1);
-	      word=word+alpha.int_to_str(seqset(k).tell_int(i+size));		      	
+	      word=word+alpha.int_to_str(seqset(k).tell_int(i+size));
 	    }
 	}
-      else
-	{ 
-	  for(i=0;i<size;i++)
-	    {
-	      word=word+alpha.int_to_str(seqset(k).tell_int(i));		     
-	    }	
-	  for (i=0;(long)(i)<t;i++)
-	    {
-	      cword=word.c_str();
-	      Word mot(cword,alphabet_file);
-	      proba=mot.proba(i,*DMM);
-	      pr<<i<<" "<<word<<" "<<proba<<endl;
-	      word=word.substr(1,size-1);
-	      word=word+alpha.int_to_str(seqset(k).tell_int(i+size));		      	
-	    }
-	}
-    } 
+    }
   pr.close();
   
   delete DMM;
-  return 1;
+  return 0;
 }

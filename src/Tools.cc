@@ -422,3 +422,69 @@ double product(double *a, double *b, int nb)
     }
   return ab;
 }
+
+//###################################################################################
+
+// Reading of a configuration (model) file, with checks
+
+void config_error(const char * file, const string & message)
+{
+  cerr<<"Error reading the configuration file "<<file<<": "<<message<<"."<<endl;
+  cerr<<"The configuration file must be written by DRIMM (option -out), without comments."<<endl;
+  exit(1);
+}
+
+// Method of the model (first value of the file): 0 (-Poly), 1 (-SpM), 2 (-SpH), 3 (-Spl),
+// 4 (-PolyM) or 5 (-Softmax)
+int config_method(const char * file)
+{
+  ifstream cf(file);
+  if (!cf.good())
+    {
+      config_error(file, "unable to open the file");
+    }
+  int method;
+  config_read(cf, method, file, "method");
+  if ((method < 0) || (method > 5))
+    {
+      ostringstream oss;
+      oss<<"unknown method "<<method<<" (0 to 5)";
+      config_error(file, oss.str());
+    }
+  return method;
+}
+
+void config_check_header(const char * file, int alphabet_size, long n, int order, int degree)
+{
+  ostringstream oss;
+  if (alphabet_size < 2)
+    {
+      oss<<"bad alphabet size "<<alphabet_size;
+    }
+  else if (n < 1)
+    {
+      oss<<"bad model size "<<n;
+    }
+  else if ((order < 0) || (pow(double(alphabet_size), order + 1) > 1e8))
+    {
+      oss<<"bad order "<<order;
+    }
+  else if ((degree < 0) || (degree > 1000))
+    {
+      oss<<"bad degree "<<degree;
+    }
+  if (!oss.str().empty())
+    {
+      config_error(file, oss.str());
+    }
+}
+
+// Nothing but blanks after the last coefficient
+void config_check_end(istream & cf, const char * file)
+{
+  cf >> ws;
+  if (!cf.eof())
+    {
+      config_error(file, "unexpected data after the last coefficient");
+    }
+}

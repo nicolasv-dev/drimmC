@@ -3,7 +3,8 @@ SUBDIRS = src
 ACLOCAL_AMFLAGS = -I m4
 
 # Tests ("make check"): see tests/*.sh
-TESTS = tests/lambda.sh tests/pvalue.sh tests/reliability.sh
+TESTS = tests/lambda.sh tests/pvalue.sh tests/reliability.sh tests/probalength.sh \
+  tests/config.sh
 AM_TESTS_ENVIRONMENT = DRIMM_BIN='$(abs_top_builddir)/src'; DRIMM_DATA='$(abs_top_srcdir)/src'; \
   export DRIMM_BIN DRIMM_DATA;
 EXTRA_DIST = tests/common.sh $(TESTS)

@@ -53,4 +53,20 @@ void product(double *A, double **B,double *aB, int nbc, int nb);
 void product(double **A, double *b,double **Ab, int nbl, int nb);
 double product(double *a, double *b, int nb);
 
+// Reading of a configuration (model) file, with checks (DRIMM 2.8): the
+// programs stop with an explicit error on a malformed or truncated file
+// instead of computing with garbage values.
+void config_error(const char * file, const string & message);
+template <class T> void config_read(istream & cf, T & x, const char * file, const char * what)
+{
+  if (!(cf >> x))
+    {
+      config_error(file, string("cannot read the ") + what
+		   + (cf.eof() ? " (file truncated)" : " (not a number)"));
+    }
+}
+int config_method(const char * file);
+void config_check_header(const char * file, int alphabet_size, long n, int order, int degree);
+void config_check_end(istream & cf, const char * file);
+
 #endif //TOOLS_H

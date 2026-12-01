@@ -655,11 +655,12 @@ Softmax_M::Softmax_M(char * config_file)
   ifstream cf(config_file);
   int method;
   //method = 5
-  cf>>method;
-  cf>>_alphabet_size;
-  cf>>_n;
-  cf>>_order;
-  cf>>_degree;
+  config_read(cf,method,config_file,"method");
+  config_read(cf,_alphabet_size,config_file,"alphabet size");
+  config_read(cf,_n,config_file,"model size");
+  config_read(cf,_order,config_file,"order");
+  config_read(cf,_degree,config_file,"degree");
+  config_check_header(config_file,_alphabet_size,_n,_order,_degree);
   _nbM=_degree+1;
   _ridge=0;
   _max_iter=0;
@@ -688,11 +689,12 @@ Softmax_M::Softmax_M(char * config_file)
 	{
 	  for (j=0;j<nbc;j++)
 	    {
-	      cf>>_TM[k][i][j];
+	      config_read(cf,_TM[k][i][j],config_file,"coefficients of the transition matrices");
 	    }
 	}
     }
 
+  config_check_end(cf,config_file);
   cf.close();
 }
 

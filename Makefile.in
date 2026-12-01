@@ -543,7 +543,9 @@ SUBDIRS = src
 ACLOCAL_AMFLAGS = -I m4
 
 # Tests ("make check"): see tests/*.sh
-TESTS = tests/lambda.sh tests/pvalue.sh tests/reliability.sh
+TESTS = tests/lambda.sh tests/pvalue.sh tests/reliability.sh tests/probalength.sh \
+  tests/config.sh
+
 AM_TESTS_ENVIRONMENT = DRIMM_BIN='$(abs_top_builddir)/src'; DRIMM_DATA='$(abs_top_srcdir)/src'; \
   export DRIMM_BIN DRIMM_DATA;
 
@@ -875,6 +877,20 @@ tests/pvalue.sh.log: tests/pvalue.sh
 tests/reliability.sh.log: tests/reliability.sh
 	@p='tests/reliability.sh'; \
 	b='tests/reliability.sh'; \
+	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
+	--log-file $$b.log --trs-file $$b.trs \
+	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
+	"$$tst" $(AM_TESTS_FD_REDIRECT)
+tests/probalength.sh.log: tests/probalength.sh
+	@p='tests/probalength.sh'; \
+	b='tests/probalength.sh'; \
+	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
+	--log-file $$b.log --trs-file $$b.trs \
+	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
+	"$$tst" $(AM_TESTS_FD_REDIRECT)
+tests/config.sh.log: tests/config.sh
+	@p='tests/config.sh'; \
+	b='tests/config.sh'; \
 	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
 	--log-file $$b.log --trs-file $$b.trs \
 	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \

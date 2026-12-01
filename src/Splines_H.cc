@@ -1451,13 +1451,15 @@ Splines_H::Splines_H(char * config_file)
   ifstream cf(config_file);
   int method; 
   //method = 2
-  cf>>method;  
-  cf>>_alphabet_size;
-  cf>>_n;
-  cf>>_order;
-  cf>>_degree;
-  cf>>_N;
-  cf>>_Nar;
+  config_read(cf,method,config_file,"method");  
+  config_read(cf,_alphabet_size,config_file,"alphabet size");
+  config_read(cf,_n,config_file,"model size");
+  config_read(cf,_order,config_file,"order");
+  config_read(cf,_degree,config_file,"degree");
+  config_check_header(config_file,_alphabet_size,_n,_order,_degree);
+  config_read(cf,_N,config_file,"number of segments");
+  if (_N < 1) config_error(config_file, "bad number of segments (must be at least 1)");
+  config_read(cf,_Nar,config_file,"number of round trips");
 
   int nbM=_degree+1;
   int nbc=_alphabet_size;
@@ -1471,7 +1473,7 @@ Splines_H::Splines_H(char * config_file)
   _tab= new long [_N+1];
   for (i=0;i<_N+1;i++)
     {
-      cf>>_tab[i];
+      config_read(cf,_tab[i],config_file,"position of a knot");
     }
 
   //Allocation of matrices table
@@ -1499,11 +1501,12 @@ Splines_H::Splines_H(char * config_file)
 	    {
 	      for(j=0;j<nbc;j++)
 		{
-		  cf>>_TM[m][c][i][j];
+		  config_read(cf,_TM[m][c][i][j],config_file,"coefficients of the transition matrices");
 		}
 	    }
 	}
     }
+  config_check_end(cf,config_file);
   cf.close();
 }
 

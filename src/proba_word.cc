@@ -241,35 +241,15 @@ int main(int argc, char *argv[])
   //========================================
   //Construction of a DMM by a model file
   Drifting_Markov * DMM;
-  ifstream mf(config_file);
-  int method;
-  mf>>method;
-  mf.close();
-
-  if(method==0)
-    {
-      DMM = new Polynomial(config_file); 
-    }	
-  if(method==4)
-    {
-      DMM = new Polynomial_M(config_file); 
-    }	
-  if(method==5)
-    {
-      DMM = new Softmax_M(config_file); 
-    }	
-  if(method==1)
-    {
-      DMM = new Splines_M(config_file);	
-    }
-  if(method==2)
-    {
-      DMM = new Splines_H(config_file);
-    }
-  if(method==3)
-    {
-      DMM = new Splines(config_file);
-    }
+  int method=config_method(config_file); // checked (DRIMM 2.8)
+  switch(method){
+  case 0 : DMM = new Polynomial(config_file); break;
+  case 4 : DMM = new Polynomial_M(config_file); break;
+  case 5 : DMM = new Softmax_M(config_file); break;
+  case 1 : DMM = new Splines_M(config_file); break;
+  case 2 : DMM = new Splines_H(config_file); break;
+  default : DMM = new Splines(config_file); break; // method 3
+  }
   
   //========================================
  
