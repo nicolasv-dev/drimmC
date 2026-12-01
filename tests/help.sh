@@ -15,4 +15,16 @@ for prog in DRIMM PVALUEdmm PROBAword PROBAlength; do
   check "$prog without argument returns 1" test $? -eq 1
 done
 
+# A bad option argument is an error with the exit code 1 (2.7: exit(-1), i.e. 255)
+"$DRIMM_BIN/PROBAword" -w acgt -pos x > bad.log 2>&1
+check "PROBAword -pos x returns 1" test $? -eq 1
+"$DRIMM_BIN/PROBAlength" -w x > bad.log 2>&1
+check "PROBAlength -w x returns 1" test $? -eq 1
+
+# The help gives the range of -pos
+for prog in PROBAword PROBAlength; do
+  "$DRIMM_BIN/$prog" -h > h.log 2>&1
+  check "$prog -h gives the range of -pos" grep -q "0 <= in <= out <= L-w" h.log
+done
+
 finish

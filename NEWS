@@ -43,6 +43,8 @@ VERSION AND HELP: the version is set only in configure.ac (AC_INIT, 2.8-dev for 
   development version): DRIMM, PVALUEdmm, PROBAword and PROBAlength print PACKAGE_VERSION
   (config.h) in their help instead of the version 2.7 hard-coded in the sources. -h returns
   0 (it returned 1); without any argument the help is still printed with the exit code 1.
+  The errors in the options exit with the code 1 (exit(-1), i.e. 255, in 2.7). The help of
+  PROBAword and PROBAlength (and README) gives the range of -pos: 0 <= in <= out <= L-w.
 TESTS: tests/probalength.sh and tests/probaword.sh (positions and exit code of PROBAlength and
   PROBAword on the phage lambda genome), tests/config.sh (malformed configuration files) and
   tests/help.sh (-h, version, exit codes; "make check" passes the version in DRIMM_VERSION).

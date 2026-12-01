@@ -209,6 +209,8 @@ Use 1: DMM is given in a model file
  -a <alphabet_file>               A file describing the alphabet to use.
  -cf <config_file>                DMM is given by the <config_file> (Use 2).
  [-pos <in> <out>]                Compute the probabilities of the word for positions in to out
+                                  (0 <= in <= out <= L-w, L = n+1 = sequence size of the model, w = size of <word>;
+                                  default: all the positions 0 .. L-w)
  -h                               Print this help.
 
 ======================
@@ -229,6 +231,8 @@ Use 1: DMM is given in a model file
  -cf <config_file>                DMM is given by the <config_file>.
  -out <basename>                  Basename for all output files
  [-pos <in> <out>]                Compute the probabilities of the word for positions in to out
+                                  (0 <= in <= out <= L-w, L = size of each sequence, w = <word_size>;
+                                  default: all the positions 0 .. L-w)
  -h                               Print this help.
 
 ======================================================

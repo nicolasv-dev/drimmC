@@ -192,7 +192,7 @@ int main(int argc, char *argv[])
 		    ofstream testfile(output_file);
 		    if (!testfile.good()) {
 		      cerr <<  "Unable to open file " << output_file << endl;
-		      exit(-1);
+		      exit(1);
 		    }
 		    testfile.close();
 		    unlink(output_file);
@@ -206,7 +206,7 @@ int main(int argc, char *argv[])
 		      ifstream testfile(alphabet_file);
 		      if (!testfile.good()) {
 			cerr <<  "Unable to open file " << alphabet_file << endl;
-			exit(-1);
+			exit(1);
 		      }
 		      testfile.close();
 		      num_arg++ ;
@@ -220,7 +220,7 @@ int main(int argc, char *argv[])
 			ifstream testfile(sequence_file);
 			if (!testfile.good()) {
 			  cerr <<  "Unable to open file " << sequence_file << endl;
-			  exit(-1);
+			  exit(1);
 			}
 			testfile.close();
 			num_arg++ ;
@@ -234,7 +234,7 @@ int main(int argc, char *argv[])
 			  ifstream testfile(sequence_mean_file);
 			  if (!testfile.good()) {
 			    cerr <<  "Unable to open file " << sequence_mean_file << endl;
-			    exit(-1);
+			    exit(1);
 			  }
 			  testfile.close();
 			  num_arg++ ;
@@ -248,7 +248,7 @@ int main(int argc, char *argv[])
 			    ifstream testfile(sequence_sum_file);
 			    if (!testfile.good()) {
 			      cerr <<  "Unable to open file " << sequence_sum_file << endl;
-			      exit(-1);
+			      exit(1);
 			    }
 			    testfile.close();
 			    num_arg++ ;
@@ -268,7 +268,7 @@ int main(int argc, char *argv[])
 				  else
 				    {
 				      cerr <<  "Unable to read -n <model_size> " << endl;
-				      exit(-1);		
+				      exit(1);		
 				    }
 				}
 			      else
@@ -277,7 +277,7 @@ int main(int argc, char *argv[])
 				  ifstream testfile(model_size_file);
 				  if (!testfile.good()) {
 				    cerr <<  "Unable to open file " << model_size_file << endl;
-				    exit(-1);
+				    exit(1);
 				  }
 				  testfile.close();
 				  num_arg++;				  
@@ -296,7 +296,7 @@ int main(int argc, char *argv[])
 				else
 				  {
 				    cerr <<  "Unable to read -order <order> " << endl;
-				    exit(-1);		
+				    exit(1);		
 				  }
 			      } 
 			    else 
@@ -312,7 +312,7 @@ int main(int argc, char *argv[])
 				  else
 				    {
 				      cerr <<  "Unable to read -deg <degree> " << endl;
-				      exit(-1);		
+				      exit(1);		
 				    }
 				}  
 			      else 
@@ -328,7 +328,7 @@ int main(int argc, char *argv[])
 				    else
 				      {
 					cerr <<  "Unable to read -N <Number of segments>0> " << endl;
-					exit(-1);		
+					exit(1);		
 				      }
 				  } 
 				else 
@@ -344,7 +344,7 @@ int main(int argc, char *argv[])
 				      else
 					{
 					  cerr <<  "Unable to read -Nar <Number of ar>0> " << endl;
-					  exit(-1);		
+					  exit(1);		
 					}
 				    } 	
 				  else 
@@ -374,7 +374,7 @@ int main(int argc, char *argv[])
 					      ifstream testfile(sequence_file_l);
 					      if (!testfile.good()) {
 						cerr <<  "Unable to open file " << sequence_file_l << endl;
-						exit(-1);
+						exit(1);
 					      }
 					      testfile.close();
 					      num_arg++ ;
@@ -388,7 +388,7 @@ int main(int argc, char *argv[])
 						ifstream testfile(sequence_file_aic);
 						if (!testfile.good()) {
 						  cerr <<  "Unable to open file " << sequence_file_aic << endl;
-						  exit(-1);
+						  exit(1);
 						}
 						testfile.close();
 						num_arg++ ;
@@ -402,7 +402,7 @@ int main(int argc, char *argv[])
 						  ifstream testfile(sequence_file_bic);
 						  if (!testfile.good()) {
 						    cerr <<  "Unable to open file " << sequence_file_bic << endl;
-						    exit(-1);
+						    exit(1);
 						  }
 						  testfile.close();
 						  num_arg++ ;
@@ -426,7 +426,7 @@ int main(int argc, char *argv[])
 						      else
 							{
 							  cerr <<  "Unable to read -slaw <in_l>0> " << endl;
-							  exit(-1);		
+							  exit(1);		
 							}
 						      if(num_arg  < argc && is_number(argv[num_arg]) )
 							{
@@ -436,7 +436,7 @@ int main(int argc, char *argv[])
 						      else
 							{
 							  cerr <<  "Unable to read -slaw <out_l>0> " << endl;
-							  exit(-1);		
+							  exit(1);		
 							}
 						    } 
 						  else 
@@ -458,7 +458,7 @@ int main(int argc, char *argv[])
 							  else
 							    {
 							      cerr <<  "Unable to read -sdist <in_d>0> " << endl;
-							      exit(-1);		
+							      exit(1);		
 							    }
 							  if(num_arg  < argc && is_number(argv[num_arg]) )
 							    {
@@ -468,7 +468,7 @@ int main(int argc, char *argv[])
 							  else
 							    {
 							      cerr <<  "Unable to read -sdist <out_d>0> " << endl;
-							      exit(-1);		
+							      exit(1);		
 							    }
 							} 
 						      else 
@@ -497,7 +497,7 @@ int main(int argc, char *argv[])
 								else
 								  {
 								    cerr <<  "Unable to read -simu <nb_simu>0> " << endl;
-								    exit(-1);		
+								    exit(1);		
 								  }
 							      }  
 							    else 
@@ -514,7 +514,7 @@ int main(int argc, char *argv[])
 								  else
 								    {
 								      cerr <<  "Unable to read -R <s1R>0> " << endl;
-								      exit(-1);		
+								      exit(1);		
 								    }
 								  if(num_arg  < argc && is_number(argv[num_arg]) )
 								    {
@@ -524,7 +524,7 @@ int main(int argc, char *argv[])
 								  else
 								    {
 								      cerr <<  "Unable to read -R <in_R>=0> " << endl;
-								      exit(-1);		
+								      exit(1);		
 								    }
 								  if(num_arg  < argc && is_number(argv[num_arg]) )
 								    {
@@ -534,7 +534,7 @@ int main(int argc, char *argv[])
 								  else
 								    {
 								      cerr <<  "Unable to read -R <out_R>=0> " << endl;
-								      exit(-1);		
+								      exit(1);		
 								    }
 								}  
 							      else 
@@ -551,7 +551,7 @@ int main(int argc, char *argv[])
 								    else
 								      {
 									cerr <<  "Unable to read -A <s1A>0> " << endl;
-									exit(-1);		
+									exit(1);		
 								      }
 								    if(num_arg  < argc && is_number(argv[num_arg]) )
 								      {
@@ -561,7 +561,7 @@ int main(int argc, char *argv[])
 								    else
 								      {
 									cerr <<  "Unable to read -A <in_A>=0> " << endl;
-									exit(-1);		
+									exit(1);		
 								      }
 								    if(num_arg  < argc && is_number(argv[num_arg]) )
 								      {
@@ -571,7 +571,7 @@ int main(int argc, char *argv[])
 								    else
 								      {
 									cerr <<  "Unable to read -A <out_A>=0> " << endl;
-									exit(-1);		
+									exit(1);		
 								      }
 								  }  
 								else 
@@ -588,7 +588,7 @@ int main(int argc, char *argv[])
 								      else
 									{
 									  cerr <<  "Unable to read -M <s1M>0> " << endl;
-									  exit(-1);		
+									  exit(1);		
 									}
 								      if(num_arg  < argc && is_number(argv[num_arg]) )
 									{
@@ -598,7 +598,7 @@ int main(int argc, char *argv[])
 								      else
 									{
 									  cerr <<  "Unable to read -M <in_M>=0> " << endl;
-									  exit(-1);		
+									  exit(1);		
 									}
 								      if(num_arg  < argc && is_number(argv[num_arg]) )
 									{
@@ -608,7 +608,7 @@ int main(int argc, char *argv[])
 								      else
 									{
 									  cerr <<  "Unable to read -M <out_M>=0> " << endl;
-									  exit(-1);		
+									  exit(1);		
 									}
 								    }  
 								  else 
@@ -625,7 +625,7 @@ int main(int argc, char *argv[])
 									else
 									  {
 									    cerr <<  "Unable to read -lb <s1lb>0> " << endl;
-									    exit(-1);		
+									    exit(1);		
 									  }
 									if(num_arg  < argc && is_number(argv[num_arg]) )
 									  {
@@ -635,7 +635,7 @@ int main(int argc, char *argv[])
 									else
 									  {
 									    cerr <<  "Unable to read -lb <in_lb>=0> " << endl;
-									    exit(-1);		
+									    exit(1);		
 									  }
 									if(num_arg  < argc && is_number(argv[num_arg]) )
 									  {
@@ -645,7 +645,7 @@ int main(int argc, char *argv[])
 									else
 									  {
 									    cerr <<  "Unable to read -lb <out_lb>=0> " << endl;
-									    exit(-1);		
+									    exit(1);		
 									  }
 								      }  
 								    else 
@@ -662,7 +662,7 @@ int main(int argc, char *argv[])
 									  else
 									    {
 									      cerr <<  "Unable to read -r <s1r>0> " << endl;
-									      exit(-1);		
+									      exit(1);		
 									    }
 									  if(num_arg  < argc && is_number(argv[num_arg]) )
 									    {
@@ -672,7 +672,7 @@ int main(int argc, char *argv[])
 									  else
 									    {
 									      cerr <<  "Unable to read -r <in_r>=0> " << endl;
-									      exit(-1);		
+									      exit(1);		
 									    }
 									  if(num_arg  < argc && is_number(argv[num_arg]) )
 									    {
@@ -682,7 +682,7 @@ int main(int argc, char *argv[])
 									  else
 									    {
 									      cerr <<  "Unable to read -r <out_r>=0> " << endl;
-									      exit(-1);		
+									      exit(1);		
 									    }
 									}  
 								      else 
@@ -694,7 +694,7 @@ int main(int argc, char *argv[])
 									    ifstream testfile(model_file);
 									    if (!testfile.good()) {
 									      cerr <<  "Unable to open file " << model_file << endl;
-									      exit(-1);
+									      exit(1);
 									    }
 									    testfile.close();
 									    num_arg++ ;

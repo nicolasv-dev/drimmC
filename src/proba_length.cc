@@ -77,7 +77,7 @@ int main(int argc, char *argv[])
 	  else
 	    {
 	      cerr <<  "Unable to read -w <word_size> " << endl;
-	      exit(-1);		
+	      exit(1);		
 	    }
 	} 
       else
@@ -88,7 +88,7 @@ int main(int argc, char *argv[])
 	    ifstream testfile(alphabet_file);
 	    if (!testfile.good()) {
 	      cerr <<  "Unable to open file " << alphabet_file << endl;
-	      exit(-1);
+	      exit(1);
 	    }
 	    testfile.close();
 	    num_arg++ ;
@@ -101,7 +101,7 @@ int main(int argc, char *argv[])
 	      ifstream testfile(sequences_file);
 	      if (!testfile.good()) {
 		cerr <<  "Unable to open file " << sequences_file << endl;
-		exit(-1);
+		exit(1);
 	      }
 	      testfile.close();
 	      num_arg++ ;
@@ -114,7 +114,7 @@ int main(int argc, char *argv[])
 		ofstream testfile(output_file);
 		if (!testfile.good()) {
 		  cerr <<  "Unable to open file " << output_file << endl;
-		  exit(-1);
+		  exit(1);
 		}
 		testfile.close();
 		unlink(output_file);
@@ -128,7 +128,7 @@ int main(int argc, char *argv[])
 		  ifstream testfile(config_file);
 		  if (!testfile.good()) {
 		    cerr <<  "Unable to open file " << config_file << endl;
-		    exit(-1);
+		    exit(1);
 		  }
 		  testfile.close();
 		  num_arg++ ;
@@ -147,7 +147,7 @@ int main(int argc, char *argv[])
 		    else
 		      {
 			cerr <<  "Unable to read -pos <in>0> " << endl;
-			exit(-1);		
+			exit(1);		
 		      }
 		    if(num_arg  < argc && is_number(argv[num_arg]) )
 		      {
@@ -158,7 +158,7 @@ int main(int argc, char *argv[])
 		    else
 		      {
 			cerr <<  "Unable to read -pos <out>0> " << endl;
-			exit(-1);		
+			exit(1);		
 		      }
 		  } 
 		else 
@@ -236,6 +236,8 @@ int main(int argc, char *argv[])
       cout<< " -cf <config_file>                DMM is given by the <config_file>."<<endl;
       cout<< " -out <basename>                  Basename for all output files"<<endl;
       cout<< " [-pos <in> <out>]                Compute the probabilities of the word for positions in to out"<<endl;
+      cout<< "                                  (0 <= in <= out <= L-w, L = size of each sequence, w = <word_size>;"<<endl;
+      cout<< "                                  default: all the positions 0 .. L-w)"<<endl;
       cout<< " -h                               Print this help." <<endl;
       cout<<endl<<endl;
       return (h==1) ? 0 : 1; // -h: success; no argument: usage error (DRIMM 2.8)

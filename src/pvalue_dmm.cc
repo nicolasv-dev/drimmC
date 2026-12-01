@@ -83,7 +83,7 @@ int main(int argc, char *argv[])
 	    else
 	      {
 		cerr <<  "Unable to read -c <Nobs> " << endl;
-		exit(-1);		
+		exit(1);		
 	      }
 	  } 
 	else
@@ -94,7 +94,7 @@ int main(int argc, char *argv[])
 	      ifstream testfile(alphabet_file);
 	      if (!testfile.good()) {
 		cerr <<  "Unable to open file " << alphabet_file << endl;
-		exit(-1);
+		exit(1);
 	      }
 	      testfile.close();
 				
@@ -108,7 +108,7 @@ int main(int argc, char *argv[])
 		ifstream testfile(config_file);
 		if (!testfile.good()) {
 		  cerr <<  "Unable to open file " << config_file << endl;
-		  exit(-1);
+		  exit(1);
 		}
 		testfile.close();
 				

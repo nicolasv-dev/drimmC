@@ -77,7 +77,7 @@ int main(int argc, char *argv[])
 	    ifstream testfile(alphabet_file);
 	    if (!testfile.good()) {
 	      cerr <<  "Unable to open file " << alphabet_file << endl;
-	      exit(-1);
+	      exit(1);
 	    }
 	    testfile.close();
 	    num_arg++ ;
@@ -90,7 +90,7 @@ int main(int argc, char *argv[])
 	      ifstream testfile(config_file);
 	      if (!testfile.good()) {
 		cerr <<  "Unable to open file " << config_file << endl;
-		exit(-1);
+		exit(1);
 	      }
 	      testfile.close();
 	      num_arg++ ;
@@ -109,7 +109,7 @@ int main(int argc, char *argv[])
 		else
 		  {
 		    cerr <<  "Unable to read -pos <in>0> " << endl;
-		    exit(-1);		
+		    exit(1);		
 		  }
 		if(num_arg  < argc && is_number(argv[num_arg]) )
 		  {
@@ -120,7 +120,7 @@ int main(int argc, char *argv[])
 		else
 		  {
 		    cerr <<  "Unable to read -pos <out>0> " << endl;
-		    exit(-1);		
+		    exit(1);		
 		  }
 	      } 
 	    else 
@@ -193,6 +193,8 @@ int main(int argc, char *argv[])
       cout<< " -a <alphabet_file>               A file describing the alphabet to use." <<endl;
       cout<< " -cf <config_file>                DMM is given by the <config_file> (Use 2)."<<endl;
       cout<< " [-pos <in> <out>]                Compute the probabilities of the word for positions in to out"<<endl;
+      cout<< "                                  (0 <= in <= out <= L-w, L = n+1 = sequence size of the model, w = size of <word>;"<<endl;
+      cout<< "                                  default: all the positions 0 .. L-w)"<<endl;
       cout<< " -h                               Print this help." <<endl;
       cout<<endl<<endl;
       return (h==1) ? 0 : 1; // -h: success; no argument: usage error (DRIMM 2.8)
