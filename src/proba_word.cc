@@ -58,7 +58,7 @@ int main(int argc, char *argv[])
   short g_out=-1;
 
   int h=-1;
-  int i;
+  long i;
  
   while (num_arg < argc)
     {
@@ -101,7 +101,7 @@ int main(int argc, char *argv[])
 		num_arg++;
 		if(num_arg  < argc && is_number(argv[num_arg]) )
 		  {
-		    in = atoi(argv[num_arg]);
+		    in = atol(argv[num_arg]);
 		    g_in=1;
 		    num_arg++ ;
 		  }
@@ -112,7 +112,7 @@ int main(int argc, char *argv[])
 		  }
 		if(num_arg  < argc && is_number(argv[num_arg]) )
 		  {
-		    out = atoi(argv[num_arg]);
+		    out = atol(argv[num_arg]);
 		    g_out=1;
 		    num_arg++;
 		  }
@@ -253,40 +253,54 @@ int main(int argc, char *argv[])
   
   //========================================
  
-  int sequence_size= DMM->length();
-
+  //The model gives the laws of the letters at positions 0 .. n (n = DMM->length(),
+  //sequence size - 1): the words of size w start at positions 0 .. n+1-w
   Word mot(word,alphabet_file);
   int word_size=mot.length();
-  long t = sequence_size-word_size;
+  long last = DMM->length() + 1 - word_size;
   double proba;
-  ofstream pr;
-      
-  char fout[word_size+4];
-  strcpy(fout,word);
-  strcat(fout,".out");
+
+  if (last < 0)
+    {
+      cerr<<"Error: the word "<<word<<" (size "<<word_size<<") is longer than the sequence of the model (size "
+	  <<DMM->length()+1<<")."<<endl;
+      delete DMM;
+      return 1;
+    }
+  if ((pos==1)&&((in<0)||(out>last)))
+    {
+      cerr<<"Error: -pos "<<in<<" "<<out<<": the positions of the word "<<word<<" (size "<<word_size
+	  <<") in the sequence of the model (size "<<DMM->length()+1<<") are 0 .. "<<last
+	  <<" (<out> must be at most "<<last<<")."<<endl;
+      delete DMM;
+      return 1;
+    }
+  long first=0;
+  if (pos==1)
+    {
+      first=in;
+      last=out;
+    }
+
+  string fout = string(word) + ".out";
+  ofstream pr(fout.c_str());
+  if (!pr.good())
+    {
+      cerr<<"Unable to open file "<<fout<<endl;
+      delete DMM;
+      return 1;
+    }
   if(VERBOSE)
     {
       cout<<"Output file: "<<fout<<endl;
     }
-  pr.open(fout);     
-  if (pos==1)
+  for (i=first;i<=last;i++)
     {
-      for (i=in;(long)(i)<out+1;i++)
-	{
-	  proba=mot.proba(i,*DMM);
-	  pr<<i<<" "<<proba<<endl;
-	}
-    }
-  else
-    {
-      for (i=0;(long)(i)<t;i++)
-	{
-	  proba=mot.proba(i,*DMM);
-	  pr<<i<<" "<<proba<<endl;
-	}
+      proba=mot.proba(i,*DMM);
+      pr<<i<<" "<<proba<<endl;
     }
   pr.close(); 
   
   delete DMM;
-  
+  return 0;
 }

@@ -26,6 +26,12 @@ PROBAlength (src/proba_length.cc): bug fixes
     with an explicit error before writing the output file (2.7 read past the end of the
     sequence: "bad index for requested position", or truncated words).
   * The current word is reset for each sequence of a multi-sequence file.
+PROBAword (src/proba_word.cc): same bug fixes
+  * The exit code is 0 on success.
+  * A word of size w starts at positions 0 .. n+1-w, n being the model size (sequence size
+    L - 1), i.e. 0 .. L-w: by default all these positions are computed (2.7 stopped at
+    L-w-2), and -pos <in> <out> with <out> larger than L-w stops with an explicit error (2.7
+    did not check it). The name of the output file (<word>.out) no longer overflows its buffer.
 CONFIGURATION FILES: DRIMM -cf, PVALUEdmm, PROBAword and PROBAlength check the model file
   while reading it (src/Tools.cc: config_method, config_read, config_check_header,
   config_check_end) and stop with an explicit error ("Error reading the configuration file
@@ -33,8 +39,8 @@ CONFIGURATION FILES: DRIMM -cf, PVALUEdmm, PROBAword and PROBAlength check the m
   after the last coefficient, an unknown method or a bad alphabet size, model size, order,
   degree or number of segments. 2.7 computed with garbage values (e.g. a model size
   94382004047248), and DRIMM -cf read an unknown method as a polynomial model.
-TESTS: tests/probalength.sh (positions and exit code of PROBAlength on the phage lambda
-  genome) and tests/config.sh (malformed configuration files).
+TESTS: tests/probalength.sh and tests/probaword.sh (positions and exit code of PROBAlength and
+  PROBAword on the phage lambda genome) and tests/config.sh (malformed configuration files).
 
 
 -------------------------------------------------------------------------------------------
