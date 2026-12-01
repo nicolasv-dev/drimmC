@@ -16,6 +16,7 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
+#include <config.h> // PACKAGE_VERSION (from configure.ac)
 #include <unistd.h>
 
 #include "Drifting_Markov.h"
@@ -126,7 +127,7 @@ int main(int argc, char *argv[])
 		      <<"##### BAD OPTIONS #####"<<endl
 		      <<"#######################"<<endl
 		      <<endl;
-		  cerr<<"PVALUEdmm is part of DRIMM v2.7"<<endl<<endl;
+		  cerr<<"PVALUEdmm is part of DRIMM v" PACKAGE_VERSION<<endl<<endl;
 		  cerr << "WAY TO DO : "<<argv[0]<<endl
 		       << " -w <word>"<<endl
 		       << " -c <Nobs>=0>"<<endl
@@ -155,7 +156,7 @@ int main(int argc, char *argv[])
 	  <<endl
 	  <<endl;
 
-      cout<<"PVALUEdmm is part of DRIMM v2.7"<<endl<<endl;
+      cout<<"PVALUEdmm is part of DRIMM v" PACKAGE_VERSION<<endl<<endl;
       
       cout<<"Use 0: PVALUEdmm -h"
 	  <<endl<<endl;
@@ -188,7 +189,7 @@ int main(int argc, char *argv[])
       cout<< " -cf <config_file>                            DMM is given by the config_file"<<endl;
       cout<< " -h                                           Print this help." <<endl;
       cout<<endl<<endl;
-      return 1;
+      return (h==1) ? 0 : 1; // -h: success; no argument: usage error (DRIMM 2.8)
     }
 
   int error=0;

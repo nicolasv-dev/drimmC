@@ -39,8 +39,13 @@ CONFIGURATION FILES: DRIMM -cf, PVALUEdmm, PROBAword and PROBAlength check the m
   after the last coefficient, an unknown method or a bad alphabet size, model size, order,
   degree or number of segments. 2.7 computed with garbage values (e.g. a model size
   94382004047248), and DRIMM -cf read an unknown method as a polynomial model.
+VERSION AND HELP: the version is set only in configure.ac (AC_INIT, 2.8-dev for the
+  development version): DRIMM, PVALUEdmm, PROBAword and PROBAlength print PACKAGE_VERSION
+  (config.h) in their help instead of the version 2.7 hard-coded in the sources. -h returns
+  0 (it returned 1); without any argument the help is still printed with the exit code 1.
 TESTS: tests/probalength.sh and tests/probaword.sh (positions and exit code of PROBAlength and
-  PROBAword on the phage lambda genome) and tests/config.sh (malformed configuration files).
+  PROBAword on the phage lambda genome), tests/config.sh (malformed configuration files) and
+  tests/help.sh (-h, version, exit codes; "make check" passes the version in DRIMM_VERSION).
 
 
 -------------------------------------------------------------------------------------------

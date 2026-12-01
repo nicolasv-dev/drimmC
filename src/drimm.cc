@@ -16,6 +16,7 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
+#include <config.h> // PACKAGE_VERSION (from configure.ac)
 #include <unistd.h>
 
 #include "Drifting_Markov.h"
@@ -706,7 +707,7 @@ int main(int argc, char *argv[])
 									    } 
 									  else 
 									    {
-									      cerr<<"DRIMM v2.7"<<endl<<endl;
+									      cerr<<"DRIMM v" PACKAGE_VERSION<<endl<<endl;
 									      cerr<< "WAY TO DO : "<< argv[0]<<endl
 										  << "   {"<<endl
 										  << "    -SpM -N <Number of segments>0> OR"<<endl
@@ -790,7 +791,7 @@ int main(int argc, char *argv[])
 	  <<endl
 	  <<endl;
 
-      cout<<"DRIMM v2.7"<<endl<<endl;
+      cout<<"DRIMM v" PACKAGE_VERSION<<endl<<endl;
 
       cout<<"Use 0: DRIMM -h"
 	  <<endl<<endl;
@@ -968,7 +969,7 @@ int main(int argc, char *argv[])
       cout<< "                                              s1R, s1M, s1A, s1lb and s1r have to be lesser than alphabet size"<<endl;
       cout<< " -h                                           Print this help." <<endl;
       cout<<endl<<endl;
-      return 1;
+      return (h==1) ? 0 : 1; // -h: success; no argument: usage error (DRIMM 2.8)
     }
 
   
