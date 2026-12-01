@@ -1,5 +1,5 @@
 # Continuous integration of DRIMM: build and tests ("make check").
-# Ubuntu 22.04 (GCC 11, gfortran, GSL), the system on which DRIMM 2.7 is developed.
+# Ubuntu 22.04 (GCC 11, gfortran, GSL), the system on which DRIMM is developed.
 image: docker.io/library/ubuntu:22.04
 
 workflow:

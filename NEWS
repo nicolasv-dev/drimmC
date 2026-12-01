@@ -1,14 +1,16 @@
 DRIMM (DRIfting Markov Models) -- history of the versions
 =========================================================
 
-Published versions: 1.1 (first published version, 2007), 2.1, 2.3. DRIMM 2.5 (December 2025)
-was an internal version, never released. All the versions since 1.1 are in the git repository
-(tags v1.1, v2.1, v2.3.0, v2.3, v2.5, v2.7).
+Published versions: 1.1 (first published version, 2007), 2.1, 2.3, 2.7, 2.8. DRIMM 2.5
+(December 2025) was an internal version, never released. All the versions since 1.1 are in the
+git repository (tags v1.1, v2.1, v2.3.0, v2.3, v2.5, v2.7, v2.8).
 
 
 -------------------------------------------------------------------------------------------
-Development version (after 2.7)
+DRIMM 2.8 (2026-12-01)
 -------------------------------------------------------------------------------------------
+All the changes since DRIMM 2.7: tests, bug fixes of PROBAlength and PROBAword, checked reading
+of the configuration files, version and exit codes of the programs.
 TESTS: "make check" runs tests/lambda.sh (log-likelihood, AIC, BIC of -Poly, -Softmax, -SpM on
   the phage lambda genome, reloading with -cf), tests/pvalue.sh (exact p-values of PVALUEdmm
   against the enumeration of all the sequences of a small model) and tests/reliability.sh
@@ -16,7 +18,6 @@ TESTS: "make check" runs tests/lambda.sh (log-likelihood, AIC, BIC of -Poly, -So
 CONTINUOUS INTEGRATION: .gitlab-ci.yml builds DRIMM and runs "make check" (Ubuntu 22.04).
 BUILD: src/seqpp/Makefile.am looked for the headers of seq++ in a directory that does not
   exist; building outside the source directory (e.g. "make distcheck") now works.
-JOSS paper: papers/joss.
 PROBAlength (src/proba_length.cc): bug fixes
   * The exit code is 0 on success (it was always 1).
   * The words of size w of a sequence of size L start at positions 0 .. L-w: by default all
@@ -39,12 +40,12 @@ CONFIGURATION FILES: DRIMM -cf, PVALUEdmm, PROBAword and PROBAlength check the m
   after the last coefficient, an unknown method or a bad alphabet size, model size, order,
   degree or number of segments. 2.7 computed with garbage values (e.g. a model size
   94382004047248), and DRIMM -cf read an unknown method as a polynomial model.
-VERSION AND HELP: the version is set only in configure.ac (AC_INIT, 2.8-dev for the
-  development version): DRIMM, PVALUEdmm, PROBAword and PROBAlength print PACKAGE_VERSION
-  (config.h) in their help instead of the version 2.7 hard-coded in the sources. -h returns
-  0 (it returned 1); without any argument the help is still printed with the exit code 1.
-  The errors in the options exit with the code 1 (exit(-1), i.e. 255, in 2.7). The help of
-  PROBAword and PROBAlength (and README) gives the range of -pos: 0 <= in <= out <= L-w.
+VERSION AND HELP: the version is set only in configure.ac (AC_INIT): DRIMM, PVALUEdmm,
+  PROBAword and PROBAlength print PACKAGE_VERSION (config.h) in their help instead of the
+  version 2.7 hard-coded in the sources. -h returns 0 (it returned 1); without any argument
+  the help is still printed with the exit code 1. The errors in the options exit with the
+  code 1 (exit(-1), i.e. 255, in 2.7). The help of PROBAword and PROBAlength (and README)
+  gives the range of -pos: 0 <= in <= out <= L-w.
 TESTS: tests/probalength.sh and tests/probaword.sh (positions and exit code of PROBAlength and
   PROBAword on the phage lambda genome), tests/config.sh (malformed configuration files) and
   tests/help.sh (-h, version, exit codes; "make check" passes the version in DRIMM_VERSION).
