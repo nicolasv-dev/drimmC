@@ -113,6 +113,4 @@ Author: Nicolas Vergne (Université de Rouen Normandie). For bugs and suggestion
 open an issue on [GitHub](https://github.com/nicolasv-dev/drimmC/issues) or write to
 nicolas.vergne@univ-rouen.fr with the subject "DRIMM feedback".
 
-The reference repository is on [PLMLab](https://plmlab.math.cnrs.fr/lmrs/statistique/drimmc);
-it is mirrored on [GitHub](https://github.com/nicolasv-dev/drimmC), where anyone can open an
-issue. Changes proposed on GitHub are integrated in the PLMLab repository, then mirrored.
+The repository is [github.com/nicolasv-dev/drimmC](https://github.com/nicolasv-dev/drimmC).
