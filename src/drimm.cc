@@ -905,6 +905,8 @@ int main(int argc, char *argv[])
       cout<< "                                              DMM is estimated over all the sequences (Use 1)."<<endl;
       cout<< "                                              At least one of -s or -sm or -ss must be used"<<endl;
       cout<< " -n <model_size>0> OR <model_size_file>       A model size OR a file containing a model size for each sequence"<<endl;
+      cout<< "                                              The model size is n for a sequence X_0 .. X_n of n+1 letters"<<endl;
+      cout<< "                                              (default: sequence size - 1)."<<endl;
       cout<< "                                              Must be used with -s, -sm or -ss."<<endl;
       cout<< "                                              With s, model_size_file contain one model size by sequence"<<endl;
       cout<< "                                              With sm, model_size_file contain nbs model sizes, "<<endl;

@@ -631,7 +631,7 @@ void Drifting_Markov::simulation(char * alphabet_file, ofstream& sim)
       int prec;
       string letter;
       double * vect= new double [nbc];
-      for(t=_order;t<_n;t++)
+      for(t=0;t<=_n;t++) // X_0 .. X_n: n + 1 letters (DRIMM 2.8.1: 2.8 stopped at n - 1)
 	{
 	  for(i=0;i<nbc;i++)
 	    {

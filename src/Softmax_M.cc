@@ -143,7 +143,7 @@ void Softmax_M::count_visits(const Sequence & seq, long * nv)
 
 //Positions x = k/nd and next letters of the transitions of each context.
 //X[u][pos[u]] and V[u][pos[u]] are filled and pos[u] is incremented.
-//Warning nd = sequence size - 1 (or model size - 1 if the model size is given):
+//nd = model size n = sequence size - 1 (also when the model size is given, DRIMM 2.8.1):
 //same convention as Polynomial_M::init_table.
 
 void Softmax_M::init_visits(const Sequence & seq, long ns, double ** X, int ** V, long * pos)
@@ -161,8 +161,8 @@ void Softmax_M::init_visits(const Sequence & seq, long ns, double ** X, int ** V
       ud+=int(pow(double(_alphabet_size),i));
     }
 
-  //Warning nd = sequence size - 1
-  double nd=double(ns-1);
+  //nd = model size n = sequence size - 1 (DRIMM 2.8.1: 2.8 used n - 1 when -n was given)
+  double nd=double(ns);
   if(ns==0)
     {
       nd=double(size-1);

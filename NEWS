@@ -1,9 +1,24 @@
 DRIMM (DRIfting Markov Models) -- history of the versions
 =========================================================
 
-Published versions: 1.1 (first published version, 2007), 2.1, 2.3, 2.7, 2.8. DRIMM 2.5
+Published versions: 1.1 (first published version, 2007), 2.1, 2.3, 2.7, 2.8, 2.8.1. DRIMM 2.5
 (December 2025) was an internal version, never released. All the versions since 1.1 are in the
-git repository (tags v1.1, v2.1, v2.3.0, v2.3, v2.5, v2.7, v2.8).
+git repository (tags v1.1, v2.1, v2.3.0, v2.3, v2.5, v2.7, v2.8, v2.8.1).
+
+
+-------------------------------------------------------------------------------------------
+DRIMM 2.8.1 (2026-12-03)
+-------------------------------------------------------------------------------------------
+Bug fixes of the model size. A sequence X_0 .. X_n has n + 1 letters and the model has size n
+(the transition matrix at position t is Pi(t/n)); this is the default (n = sequence size - 1).
+-Poly, -PolyM, -Softmax with -n <model_size> (or a file of model sizes): the positions were
+  divided by n - 1 in the estimation, but by n in the model, so that -n <L-1> did not give
+  the same model as the default. They are now divided by n: -n <L-1> gives exactly the
+  default model. Without -n, the models are unchanged. The splines (-SpM, -SpH, -Spl) already
+  used n.
+-simu with a model of order 0: the simulated sequences had n letters instead of n + 1 (X_0 ..
+  X_n), as with the models of order >= 1.
+TESTS: tests/modelsize.sh (same model with and without -n <L-1>, size of the simulations).
 
 
 -------------------------------------------------------------------------------------------

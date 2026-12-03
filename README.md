@@ -89,9 +89,9 @@ by `DRIMM -h`.
 
 ## Versions
 
-Published versions: 1.1 (2007), 2.1, 2.3, 2.7 and 2.8 (current version). All the versions are
+Published versions: 1.1 (2007), 2.1, 2.3, 2.7, 2.8 and 2.8.1 (current version). All the versions are
 in the history of this repository, with a tag each: `v1.1`, `v2.1`, `v2.3.0`, `v2.3`,
-`v2.5`, `v2.7`, `v2.8` (2.5 is an internal version, never released). See [`NEWS`](NEWS).
+`v2.5`, `v2.7`, `v2.8`, `v2.8.1` (2.5 is an internal version, never released). See [`NEWS`](NEWS).
 
 ## References
 

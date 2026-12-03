@@ -86,8 +86,8 @@ void Polynomial_M::init_table(const Sequence & seq, double *** M, double *** B, 
   //Order 0 Markov model  
   if(_order==0)
     { 
-      //Warning nd = sequence size - 1
-      double nd =double(ns-1);
+      //nd = model size n = sequence size - 1 (DRIMM 2.8.1: 2.8 used n - 1 when -n was given)
+      double nd=double(ns);
       if(!_model_size_given)
 	{     
 	  nd=double(size-1);
@@ -133,8 +133,8 @@ void Polynomial_M::init_table(const Sequence & seq, double *** M, double *** B, 
 	}  
       int uf=ud+int(pow(double(_alphabet_size),i));
       
-      //Warning nd = sequence size - 1
-      double nd=double(ns-1);
+      //nd = model size n = sequence size - 1 (DRIMM 2.8.1: 2.8 used n - 1 when -n was given)
+      double nd=double(ns);
       if(!_model_size_given)
 	{     
 	  nd=double(size-1);
