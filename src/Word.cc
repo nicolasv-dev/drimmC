@@ -39,88 +39,139 @@ Word::~Word()
 
 
 //===========================================
+//Exact law of the context (DRIMM 2.8.3)
 
-double Word::proba(long t, Drifting_Markov & DMM)
+ContextLaw::ContextLaw(Drifting_Markov & DMM) : _DMM(DMM)
 {
-  int order= DMM.order();
-  int alphabet_size=DMM.alphabet_size();
-  if (alphabet_size!=_alphabet->tell_alphabet_size())
+  order=DMM.order();
+  A=DMM.alphabet_size();
+  nbl=1;
+  for(int i=0;i<order;i++) nbl*=A;
+  _nu = new double [nbl];
+  _nu2 = new double [nbl];
+  start();
+}
+
+ContextLaw::~ContextLaw()
+{
+  delete[] _nu;
+  delete[] _nu2;
+}
+
+void ContextLaw::start()
+{
+  int c,a;
+  if (order==0)
+    {
+      _nu[0]=1;
+      _t=-1;
+      return;
+    }
+  Markov Pi_0(A,order);
+  for(c=0;c<nbl;c++)
+    {
+      for(a=0;a<A;a++)
+	{
+	  Pi_0(a+A*c)=_DMM.Pi(order-1,c,a);
+	}
+    }
+  Pi_0.compute_stat_law(true);
+  for(c=0;c<nbl;c++)
+    {
+      _nu[c]=Pi_0.Mu(c);
+    }
+  _t=order-1;
+}
+
+const double * ContextLaw::at(long T)
+{
+  int c,a;
+  if (order==0) return _nu;
+  if (T<_t) start();
+  while (_t<T)
+    {
+      _t++;
+      for(c=0;c<nbl;c++) _nu2[c]=0;
+      for(c=0;c<nbl;c++)
+	{
+	  if (_nu[c]==0) continue;
+	  for(a=0;a<A;a++)
+	    {
+	      _nu2[(c*A+a)%nbl]+=_nu[c]*_DMM.Pi(_t,c,a);
+	    }
+	}
+      double * tmp=_nu; _nu=_nu2; _nu2=tmp;
+    }
+  return _nu;
+}
+
+//===========================================
+//Exact probability of the word at position s: P(X_s ... X_{s+h-1} = word)
+
+double Word::proba(long s, ContextLaw & L)
+{
+  int m=L.order, A=L.A, nbl=L.nbl, h=_length;
+  int i,k,c,len;
+  if (A!=_alphabet->tell_alphabet_size())
     {
       cout<<"Erreur: alphabet_size"<<endl;
       return 0;
     }
-
-  int i,j,c; 
-  int nbc=alphabet_size;
-  int nbl= int(pow(double(alphabet_size),order));
-  double p1,p2,p;
-  char* B=new char[order+1+1];
-  char* D=new char[order+1];
-  B[order+1]='\0';
-  D[order]='\0';
-  p1=1;
-  p2=1;
-  int len=0;
-
- 
-  if(_length>=order)
+  int * w = new int [h];
+  char letter[2]; letter[1]='\0';
+  for(i=0;i<h;i++)
     {
-      //Exemple: gctggtgg ordre 2
-      // mu(t,gc)*Pi(t+2,gct)*Pi(t+3,ctg)...
-
-      Markov Pi_t(alphabet_size,order);
-      for(i=0;i<nbl;i++)
+      letter[0]=_word[i];
+      w[i]=int(_alphabet->word_to_coded_int(letter,len));
+      if (w[i]<0)
 	{
-	  for(j=0;j<nbc;j++)
-	    {
-	      Pi_t(j+nbc*i)=DMM.Pi(t,i,j);
-	    }
+	  cout<<"Error: letter "<<_word[i]<<" not in alphabet"<<endl;
+	  delete[] w;
+	  return 0;
 	}
-      Pi_t.compute_stat_law(true);
-
-      //First order letters of word in D
-      for (c=0;c<order;c++)
+    }
+  Drifting_Markov & DMM = L.dmm();
+  double p=0;
+  if (m==0)
+    {
+      p=1;
+      for(k=0;k<h;k++) p*=DMM.Pi(s+k,0,w[k]);
+    }
+  else if (h>=m)
+    {
+      //context = first m letters of the word, ending at s+m-1
+      int ctx=0;
+      for(k=0;k<m;k++) ctx=ctx*A+w[k];
+      p=L.at(s+m-1)[ctx];
+      for(k=m;k<h && p!=0;k++)
 	{
-	  D[c]=_word[c];
-	} 
-      p1=p1*Pi_t.Mu(_alphabet->word_to_coded_int(D,len));
-
-      //Rest of the word
-      //word of order+1 letters in B
-      t=t+order;
-      for(j=0;j<_length-order;j++)
-	{
-	  for (c=0;c<=order;c++)
-	    {
-	      B[c]=_word[c+j];
-	    } 
-	  
-	  //B is a word of size order+1 and we want calculate 
-	  //the probability of the last letter of B knowing the order first letters.
-	  //Index i such that _PI[i]=proba(A[a]|A[d]A[d+1]...A[a-1]) 
-	  //is  _alphabet->word_to_coded_int(B,len)
-	  p2=p2*DMM.Pi(t,_alphabet->word_to_coded_int(B,len));	
-	  t++;
-	}    
+	  p*=DMM.Pi(s+k,ctx,w[k]);
+	  ctx=(ctx*A+w[k])%nbl;
+	}
     }
   else
     {
-      //Exemple gct ordre 4
-      //mu(t,g)*mu_(t+1,c)*mu(t+2,t)
-      for(i=0;i<_length;i++)
+      //word shorter than the order: read it inside a context window
+      int code=0, Ah=1;
+      for(k=0;k<h;k++) { code=code*A+w[k]; Ah*=A; }
+      if (s+h-1>=m-1)
 	{
-	  p1=p1*DMM.proba_stat(t,_word[i]);
-	  t++;
+	  //window ending with the word
+	  const double * nu=L.at(s+h-1);
+	  for(c=0;c<nbl;c++) if (c%Ah==code) p+=nu[c];
+	}
+      else
+	{
+	  //word inside X_0 .. X_{m-1}, at offset s
+	  const double * nu=L.at(m-1);
+	  int div=1;
+	  for(k=0;k<m-s-h;k++) div*=A;
+	  for(c=0;c<nbl;c++) if ((c/div)%Ah==code) p+=nu[c];
 	}
     }
-  p=p1*p2;
-  delete[] B;
-  delete[] D; 
-
+  delete[] w;
   return p;
-
 }
-
 
 
 //=========== EXPECTATION ============
@@ -136,7 +187,8 @@ double Word::expect(long n, Drifting_Markov & DMM)
    *
    * nu is the exact marginal law of the context (X_{t-m+1},...,X_t), propagated
    * forward with Pi_t; E(N) = sum_i P(word at position i).
-   * (Word::proba, used by PROBAword, keeps its stationary approximation.)
+   * (Word::proba, used by PROBAword and PROBAlength, uses the same law: the sum of
+   * its probabilities over the positions is E(N), DRIMM 2.8.3.)
    */
   if(VERBOSE)
     {

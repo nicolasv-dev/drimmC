@@ -6,7 +6,10 @@
 #    X_0..X_4): the law of the number N of occurrences of "aba" and the laws of the
 #    X_t are computed by enumerating the 32 sequences:
 #    P(N = 0, 1, 2) = 0.6362299, 0.3348046, 0.0289655, E(N) = 0.3927356;
-#    P(X_t = a) = 0.482759, 0.482759, 0.427586, 0.388793, 0.369241 (t = 0..4).
+#    P(X_t = a) = 0.482759, 0.482759, 0.427586, 0.388793, 0.369241 (t = 0..4);
+#    P(aba at s) = 0.0804598, 0.135172, 0.177103 (s = 0..2; their sum is E(N));
+#    P(ab at s) = 0.1341, 0.193103, 0.221379, 0.235638 (word shorter than the order);
+#    P(bab at 1) = 0.062069 (PROBAlength on the sequence ababa). DRIMM 2.8.3.
 # 2. Simulation of an order-2 model of the phage lambda genome (10^6 letters): the
 #    model re-estimated on the simulated sequence is close to the simulating model
 #    (DRIMM 2.8.1 kept only the last letter as context).
@@ -43,6 +46,23 @@ for e in 0.482759 0.482759 0.427586 0.388793 0.369241; do
   check_close "order 2: P(X_$t = a) (exact)" "$(awk -v t=$t '$1 == t {print $2}' d.trace_dist_*.out)" $e 1e-5
   t=$((t + 1))
 done
+
+# Exact word probabilities (PROBAword, PROBAlength; DRIMM 2.8.3)
+"$DRIMM_BIN/PROBAword" -w aba -a ab.alpha -cf o2.cfg > /dev/null 2>&1
+s=0
+for e in 0.0804598 0.135172 0.177103; do
+  check_close "order 2: P(aba at $s) (exact)" "$(awk -v s=$s '$1 == s {print $2}' aba.out)" $e 1e-5 relative
+  s=$((s + 1))
+done
+"$DRIMM_BIN/PROBAword" -w ab -a ab.alpha -cf o2.cfg > /dev/null 2>&1
+s=0
+for e in 0.1341 0.193103 0.221379 0.235638; do
+  check_close "order 2: P(ab at $s) (exact)" "$(awk -v s=$s '$1 == s {print $2}' ab.out)" $e 1e-5 relative
+  s=$((s + 1))
+done
+printf '>s\nababa\n' > s.fa
+"$DRIMM_BIN/PROBAlength" -w 3 -s s.fa -a ab.alpha -cf o2.cfg -out pl > /dev/null 2>&1
+check_close "order 2: PROBAlength, P(bab at 1) (exact)" "$(awk '$1 == 1 {print $3}' pl.probalength_3.out)" 0.062069 1e-5 relative
 
 # Simulation and re-estimation (homogeneous model of order 2, degree 0)
 "$DRIMM_BIN/DRIMM" -Poly -deg 0 -order 2 -a "$DRIMM_DATA/dna.alpha" -s "$DRIMM_DATA/lambda.fa" -out m > /dev/null 2>&1

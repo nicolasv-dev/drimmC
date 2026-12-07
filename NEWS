@@ -1,9 +1,23 @@
 DRIMM (DRIfting Markov Models) -- history of the versions
 =========================================================
 
-Published versions: 1.1 (first published version, 2007), 2.1, 2.3, 2.7, 2.8, 2.8.1, 2.8.2. DRIMM 2.5
+Published versions: 1.1 (first published version, 2007), 2.1, 2.3, 2.7, 2.8, 2.8.1, 2.8.2, 2.8.3. DRIMM 2.5
 (December 2025) was an internal version, never released. All the versions since 1.1 are in the
-git repository (tags v1.1, v2.1, v2.3.0, v2.3, v2.5, v2.7, v2.8, v2.8.1, v2.8.2).
+git repository (tags v1.1, v2.1, v2.3.0, v2.3, v2.5, v2.7, v2.8, v2.8.1, v2.8.2, v2.8.3).
+
+
+-------------------------------------------------------------------------------------------
+DRIMM 2.8.3 (2026-12-07)
+-------------------------------------------------------------------------------------------
+PROBAword and PROBAlength: exact probabilities of the words. The law of the k letters
+  preceding each position is propagated from the beginning of the sequence (first k letters:
+  stationary law of Pi_{(k-1)/n}, as in PVALUEdmm and the log-likelihood). 2.8.2 replaced it
+  by the stationary law of Pi_{s/n} at each position s, which is accurate only when the drift
+  is slow. The sum of the probabilities of PROBAword over the positions is now exactly the
+  expectation E(N) given by PVALUEdmm. Faster: no stationary law to compute at each position
+  (0.3 s instead of 3.5 s for a word over the phage lambda genome, order 2).
+TESTS: tests/order2.sh compares the probabilities of PROBAword (word longer or shorter than
+  the order) and PROBAlength with the enumeration of all the sequences.
 
 
 -------------------------------------------------------------------------------------------

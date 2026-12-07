@@ -297,9 +297,10 @@ int main(int argc, char *argv[])
     {
       cout<<"Output file: "<<fout<<endl;
     }
+  ContextLaw context(*DMM); //exact law of the context, propagated along the positions
   for (i=first;i<=last;i++)
     {
-      proba=mot.proba(i,*DMM);
+      proba=mot.proba(i,context);
       pr<<i<<" "<<proba<<endl;
     }
   pr.close(); 

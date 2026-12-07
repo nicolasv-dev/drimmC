@@ -369,11 +369,12 @@ int main(int argc, char *argv[])
 	{
 	  word=word+alpha.int_to_str(seqset(k).tell_int(i));
 	}
+      ContextLaw context(*DMM); //exact law of the context, from the beginning of each sequence
       for (i=first;(long)(i)<=last;i++)
 	{
 	  cword=word.c_str();
 	  Word mot(cword,alphabet_file);
-	  proba=mot.proba(i,*DMM);
+	  proba=mot.proba(i,context);
 	  pr<<i<<" "<<word<<" "<<proba<<endl;
 	  if ((long)(i)<last)
 	    {

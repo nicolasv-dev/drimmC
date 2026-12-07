@@ -24,6 +24,30 @@
 
 using namespace std;
 
+//Exact law of the context (X_{t-k+1}, ..., X_t) of a DMM of order k, propagated forward
+//from t = k-1, where (X_0, ..., X_{k-1}) follows the stationary law of Pi_{(k-1)/n}
+//(DRIMM 2.8.3). Positions must be asked in increasing order (otherwise the law is
+//computed again from the beginning).
+class ContextLaw
+{
+private:
+  Drifting_Markov & _DMM;
+  long _t;
+  double * _nu;
+  double * _nu2;
+  void start();
+
+public:
+  int order;    //k
+  int A;        //alphabet size
+  int nbl;      //A^k
+  ContextLaw(Drifting_Markov & DMM);
+  virtual ~ContextLaw();
+  //Law of (X_{T-k+1}, ..., X_T), T >= k-1
+  const double * at(long T);
+  Drifting_Markov & dmm() { return _DMM; }
+};
+
 class Word
 {
   
@@ -38,8 +62,9 @@ public:
   Word(const char * word, char *fa);
   virtual ~Word();  
 
-  //Probability of Word at position t of a DMM
-  double proba(long t, Drifting_Markov & DMM); 
+  //Exact probability that Word occurs at position s of the DMM (DRIMM 2.8.3; 2.8.2
+  //replaced the law of the first k letters by the stationary law of Pi_{s/n})
+  double proba(long s, ContextLaw & L);
  
   //Expectation of Word in a DMM of size n
   double expect(long n, Drifting_Markov & DMM);
