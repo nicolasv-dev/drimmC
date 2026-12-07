@@ -449,7 +449,7 @@ int main(int argc, char *argv[])
 	  double pvalue=0;
 	  double * mu= new double[nbst];
 
-	  //Stationary laws of Pi_0
+	  //Initial law: X_0 ~ Pi_0 (order 0), X_0..X_{k-1} ~ stationary law of Pi_{(k-1)/n} (order k)
 	  if(order==0)
 	    {
 	      int i;
@@ -468,7 +468,7 @@ int main(int argc, char *argv[])
 		{
 		  for(j=0;j<nbc;j++)
 		    {
-		      Pi_t(j+nbc*i)=DMM->Pi(0,i,j);
+		      Pi_t(j+nbc*i)=DMM->Pi(order-1,i,j); // DRIMM 2.8.2 (2.8.1: Pi_0)
 		    }
 		}
 	      Pi_t.compute_stat_law(true);
@@ -578,7 +578,7 @@ int main(int argc, char *argv[])
       double * mu= new double[nbst];
 
 
-      //Stationary laws of Pi_0
+      //Initial law: X_0 ~ Pi_0 (order 0), X_0..X_{k-1} ~ stationary law of Pi_{(k-1)/n} (order k)
       if(order==0)
 	{
 	  int i;
@@ -597,7 +597,7 @@ int main(int argc, char *argv[])
 	    {
 	      for(j=0;j<nbc;j++)
 		{
-		  Pi_t(j+nbc*i)=DMM->Pi(0,i,j);
+		  Pi_t(j+nbc*i)=DMM->Pi(order-1,i,j); // DRIMM 2.8.2 (2.8.1: Pi_0)
 		}
 	    }
 	  Pi_t.compute_stat_law(true);

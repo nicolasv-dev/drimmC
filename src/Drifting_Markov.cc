@@ -476,8 +476,11 @@ void Drifting_Markov::distrib_evol(int num, long in, long out, char * output_fil
     }
   else
     {
-      int i,j,k,u,v,l;
-      double mu,sum;
+      //DRIMM 2.8.2: exact law of X_t. The joint law w of the last k letters is propagated
+      //(2.8.1 replaced it by the product of the laws of the k letters, which is exact only
+      //for k = 1). Law of X_in..X_{in+k-1}: stationary law of Pi_{(in+k-1)/n}.
+      int i,j,u,v;
+      double sum;
       long t;
       long n=out-in;
       //For the too long sequence
@@ -485,125 +488,115 @@ void Drifting_Markov::distrib_evol(int num, long in, long out, char * output_fil
       int nbc=_alphabet_size;
       int nbl= int(pow(double(_alphabet_size),_order));
       Markov Pi_t(_alphabet_size,_order);
-      
+
       ostringstream trace_file;
       trace_file << output_file <<".trace_dist_"<<num<<"_"<<in<<"_"<<out<<".out";
-   
+
       ofstream tr;
       tr.open(trace_file.str().c_str());
-  
-      double * law= new double[_alphabet_size];
+
+      double * w= new double[nbl];
+      double * w2= new double[nbl];
+      double * law= new double[nbc];
       int * tab= new int[_order];
-      double ** dist= new double * [_order];
-      dist[0]= new double [_order * nbc];
-      for (i=1; i<_order; i++)
-	{
-	  dist[i] = dist[i-1]+nbc;
-	}
-      for(i=0;i<_order;i++)
+
+      for(i=0;i<nbl;i++)
 	{
 	  for(j=0;j<nbc;j++)
 	    {
-	      dist[i][j]=0;  
+	      Pi_t(j+nbc*i)=Pi(in+_order-1,i,j);
 	    }
 	}
-
-      //First order distributions
-      for(k=0;k<_order;k++)
+      Pi_t.compute_stat_law(true);
+      sum=0;
+      for(u=0;u<nbl;u++)
 	{
-	  for(i=0;i<nbl;i++)
-	    {
-	      for(j=0;j<nbc;j++)
-		{
-		  Pi_t(j+nbc*i)=Pi(in+k,i,j);
-		}
-	    }
-	  Pi_t.compute_stat_law(true);
- 	  for (i=0;i<_alphabet_size;i++)
-	    {
-	      law[i]=0;
-	    }
-	  for(j=0;j<nbc;j++)
-	    {
-	      for(i=j;i<nbl;i=i+nbc)
-		{
-		  law[j]=law[j]+Pi_t.Mu(i);
-		}
-	    }
-	  sum=0;
- 	  for (i=0;i<nbc;i++)
-	    {
-	      dist[k][i]=law[i];
-	      //dist[k][i]=abs(dist[k][i]);
-	      if ( dist[k][i] > 0) {  dist[k][i]= dist[k][i];} else {dist[k][i] = 0;}      
-	      sum+=dist[k][i];
-	    }
-	  //Normalization
-	  for(i=0;i<nbc;i++)
-	    {
-	      dist[k][i]=dist[k][i]/sum;
-	    }
+	  w[u]=Pi_t.Mu(u);
+	  if(w[u]<0) w[u]=0;
+	  sum+=w[u];
+	}
+      for(u=0;u<nbl;u++)
+	{
+	  w[u]=w[u]/sum;
+	}
 
-	  //Print trace file 
-	  tr<<k<<" ";
-	  for(j=0;j<nbc;j++)
+      //Laws of the first k letters (marginals of w)
+      for(int l=0;l<_order;l++)
+	{
+	  for(v=0;v<nbc;v++)
 	    {
-	      tr<<dist[k][j]<<" ";
+	      law[v]=0;
+	    }
+	  for(u=0;u<nbl;u++)
+	    {
+	      decompose(u,_order,_alphabet_size,tab);
+	      law[tab[l]]+=w[u];
+	    }
+	  tr<<in+l<<" ";
+	  for(v=0;v<nbc;v++)
+	    {
+	      tr<<law[v]<<" ";
 	    }
 	  tr<<endl;
 	}
-       //Distributions
-       for(t=in+_order;t<=out;t++)
- 	{
+
+      //Laws of X_t, t = in+k .. out
+      for(t=in+_order;t<=out;t++)
+	{
+	  for(u=0;u<nbl;u++)
+	    {
+	      w2[u]=0;
+	    }
+	  for(u=0;u<nbl;u++)
+	    {
+	      if(w[u]==0) continue;
+	      for(v=0;v<nbc;v++)
+		{
+		  double p=Pi(t,u,v);
+		  if(p>0)
+		    {
+		      w2[(u*nbc+v)%nbl]+=w[u]*p;
+		    }
+		}
+	    }
 	  sum=0;
-	  for(v=0;v<nbc;v++)
- 	    {
- 	      law[v]=0;
+	  for(u=0;u<nbl;u++)
+	    {
+	      sum+=w2[u];
+	    }
+	  for(u=0;u<nbl;u++)
+	    {
+	      w[u]=w2[u]/sum;
+	    }
+	  //Print trace file
+	  if((t%pas)==0)
+	    {
+	      for(v=0;v<nbc;v++)
+		{
+		  law[v]=0;
+		}
 	      for(u=0;u<nbl;u++)
 		{
-		  decompose(u,_order,_alphabet_size,tab);
-		  mu=1;
-		  for(l=0;l<_order;l++)
-		    {
-		      mu*=dist[l][tab[l]];
-		    }
-		  law[v]+=mu*Pi(t,u,v);
- 		}
- 	      for(l=0;l<_order-1;l++)
- 		{
- 		  dist[l][v]=dist[l+1][v];
- 		}
- 	      dist[_order-1][v]=law[v];
-	      //dist[_order-1][v]=abs(dist[_order-1][v]);
-	      if ( dist[_order-1][v] > 0) { dist[_order-1][v]= dist[_order-1][v];} else {dist[_order-1][v] = 0;}      
-	      sum+=dist[_order-1][v];
- 	    }
-	  
-	  //Normalization
- 	  for(i=0;i<nbc;i++)
-	    {
-	      dist[_order-1][i]=dist[_order-1][i]/sum;
+		  law[u%nbc]+=w[u];
+		}
+	      tr<<t<<" ";
+	      for(v=0;v<nbc;v++)
+		{
+		  tr<<law[v]<<" ";
+		}
+	      tr<<endl;
 	    }
- 	  //Print trace file 
-	  if((t%pas)==0)
- 	    {
- 	      tr<<t<<" ";
- 	      for(j=0;j<nbc;j++)
- 		{
- 		  tr<<dist[_order-1][j]<<" ";
- 		}
- 	      tr<<endl;
- 	    }
 	}
-      tr.close();  
+      tr.close();
       if(VERBOSE)
 	{
 	  cout<<"Output file: "<< output_file <<".trace_dist_"<<num<<"_"<<in<<"_"<<out<<".out"<<endl;
 	}
 
+      delete[] w;
+      delete[] w2;
       delete[] law;
-      delete[] dist;
-     delete[] tab;
+      delete[] tab;
     }
 }
 
@@ -654,7 +647,7 @@ void Drifting_Markov::simulation(char * alphabet_file, ofstream& sim)
 	{
 	  for(j=0;j<nbc;j++)
 	    {
-	      Pi_0(j+nbc*i)=Pi(0,i,j);
+	      Pi_0(j+nbc*i)=Pi(_order-1,i,j); // DRIMM 2.8.2: law of X_0..X_{k-1} = stationary law of Pi_{(k-1)/n} (2.8.1: Pi_0)
 	    }
 	}
       Pi_0.compute_stat_law(true);
@@ -689,8 +682,11 @@ void Drifting_Markov::simulation(char * alphabet_file, ofstream& sim)
 	  //letter/cod with probabilities vect
 	  //Stock in prec
 	  //prec is prefix cod (cod begin at 0)
-	  prec=Multinomial_1_Draw(nbc, vect);
-	  letter=alpha.int_to_str(prec);
+	  //prec is the code of the last k letters (DRIMM 2.8.2: 2.8.1 kept only the last letter,
+	  //so that the models of order k >= 2 were simulated with the contexts a..a x)
+	  int v=Multinomial_1_Draw(nbc, vect);
+	  prec=(prec*nbc+v)%nbl;
+	  letter=alpha.int_to_str(v);
 	  sim<<letter;
 	}  
       delete[] mu_0;

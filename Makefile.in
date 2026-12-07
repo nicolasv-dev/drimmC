@@ -544,7 +544,7 @@ ACLOCAL_AMFLAGS = -I m4
 
 # Tests ("make check"): see tests/*.sh
 TESTS = tests/lambda.sh tests/pvalue.sh tests/reliability.sh tests/probalength.sh \
-  tests/config.sh tests/probaword.sh tests/help.sh tests/modelsize.sh
+  tests/config.sh tests/probaword.sh tests/help.sh tests/modelsize.sh tests/order2.sh
 
 AM_TESTS_ENVIRONMENT = DRIMM_BIN='$(abs_top_builddir)/src'; DRIMM_DATA='$(abs_top_srcdir)/src'; \
   DRIMM_VERSION='$(PACKAGE_VERSION)'; export DRIMM_BIN DRIMM_DATA DRIMM_VERSION;
@@ -912,6 +912,13 @@ tests/help.sh.log: tests/help.sh
 tests/modelsize.sh.log: tests/modelsize.sh
 	@p='tests/modelsize.sh'; \
 	b='tests/modelsize.sh'; \
+	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
+	--log-file $$b.log --trs-file $$b.trs \
+	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
+	"$$tst" $(AM_TESTS_FD_REDIRECT)
+tests/order2.sh.log: tests/order2.sh
+	@p='tests/order2.sh'; \
+	b='tests/order2.sh'; \
 	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
 	--log-file $$b.log --trs-file $$b.trs \
 	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
