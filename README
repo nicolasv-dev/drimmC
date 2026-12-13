@@ -109,10 +109,9 @@ Use 2: DMM is given in a model file
                                               path of a chain of size n_h >= m; its transitions are at the positions
                                               t/n_h, t = k .. m. The model size is n = max n_h. By default n_h = m
                                               (relative positions: each sequence is a complete chain, of its own
-                                              size), as fit_dmm(fit.method = "mean") in drimmR. With -n <model_size>,
-                                              n_h = n for all the sequences (absolute positions t/n: beginnings of
-                                              chains of the same size n). With -n <model_size_file>, n_h is the size
-                                              given for the sequence h.
+                                              size). With -n <model_size>, n_h = n for all the sequences (absolute
+                                              positions t/n: beginnings of chains of the same size n). With
+                                              -n <model_size_file>, n_h is the size given for the sequence h.
                                               -L, -AIC and -BIC use the same size n_h for each sequence: positions t/n_h
                                               (DRIMM 2.8.4; 2.8.3 used t/n), and the initial law of the model (the
                                               stationary law of Pi_{(k-1)/n}) for X_0 .. X_{k-1}. -l, -aic and -bic
@@ -126,12 +125,11 @@ Use 2: DMM is given in a model file
                                               t = k .. m. The model size is n = max n_h. By default n_h = n for all the
                                               sequences, with n = (length of the longest sequence) - 1 (absolute
                                               positions t/n: the sequences are beginnings of chains of the same size n,
-                                              the shorter ones are truncated), as fit_dmm(fit.method = "sum") in
-                                              drimmR (DRIMM 2.8.4; 2.8.3 normalized each sequence by its own size
-                                              m for the estimation). With -n <model_size>, n_h = n for all the
-                                              sequences. With -n <model_size_file>, n_h is the size given for the
-                                              sequence h (with n_h = m for each sequence: relative positions t/m, as
-                                              fit_dmm(fit.method = "sum", positions = "relative") in drimmR).
+                                              the shorter ones are truncated; DRIMM 2.8.4, 2.8.3 normalized each
+                                              sequence by its own size m for the estimation). With -n <model_size>,
+                                              n_h = n for all the sequences. With -n <model_size_file>, n_h is the size
+                                              given for the sequence h (with n_h = m for each sequence: relative
+                                              positions t/m).
                                               -L, -AIC and -BIC use the same size n_h for each sequence. -l, -aic and
                                               -bic use the model size n; they can not be used with
                                               -n <model_size_file>.

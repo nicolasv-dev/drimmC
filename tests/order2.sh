@@ -1,6 +1,6 @@
 #!/bin/sh
 # Models of order k = 2 (DRIMM 2.8.2). The first k letters X_0..X_{k-1} follow the
-# stationary law of Pi_{(k-1)/n} (as in the log-likelihood and in drimmR), then X_t
+# stationary law of Pi_{(k-1)/n} (as in the log-likelihood), then X_t
 # follows Pi_t given the k previous letters.
 # 1. Small drifting model (alphabet {a, b}, order 2, degree 1, n = 4, sequences
 #    X_0..X_4): the law of the number N of occurrences of "aba" and the laws of the

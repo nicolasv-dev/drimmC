@@ -32,7 +32,7 @@
 int VERBOSE = 1;
 
 //DRIMM 2.8.4: with -sm and -ss, a sequence X_0 .. X_m is (the beginning of) a sample path of
-//a chain of size n_h: the size n_h given by -n must be at least m (as in drimmR)
+//a chain of size n_h: the size n_h given by -n must be at least m
 static void check_model_sizes(const SequenceSet & seqset, const long * n, const char * option)
 {
   for(int k=0;k<seqset.tell_nb_sequence();k++)
@@ -921,10 +921,9 @@ int main(int argc, char *argv[])
       cout<< "                                              path of a chain of size n_h >= m; its transitions are at the positions"<<endl;
       cout<< "                                              t/n_h, t = k .. m. The model size is n = max n_h. By default n_h = m"<<endl;
       cout<< "                                              (relative positions: each sequence is a complete chain, of its own"<<endl;
-      cout<< "                                              size), as fit_dmm(fit.method = \"mean\") in drimmR. With -n <model_size>,"<<endl;
-      cout<< "                                              n_h = n for all the sequences (absolute positions t/n: beginnings of"<<endl;
-      cout<< "                                              chains of the same size n). With -n <model_size_file>, n_h is the size"<<endl;
-      cout<< "                                              given for the sequence h."<<endl;
+      cout<< "                                              size). With -n <model_size>, n_h = n for all the sequences (absolute"<<endl;
+      cout<< "                                              positions t/n: beginnings of chains of the same size n). With"<<endl;
+      cout<< "                                              -n <model_size_file>, n_h is the size given for the sequence h."<<endl;
       cout<< "                                              -L, -AIC and -BIC use the same size n_h for each sequence: positions t/n_h"<<endl;
       cout<< "                                              (DRIMM 2.8.4; 2.8.3 used t/n), and the initial law of the model (the"<<endl;
       cout<< "                                              stationary law of Pi_{(k-1)/n}) for X_0 .. X_{k-1}. -l, -aic and -bic"<<endl;
@@ -938,12 +937,11 @@ int main(int argc, char *argv[])
       cout<< "                                              t = k .. m. The model size is n = max n_h. By default n_h = n for all the"<<endl;
       cout<< "                                              sequences, with n = (length of the longest sequence) - 1 (absolute"<<endl;
       cout<< "                                              positions t/n: the sequences are beginnings of chains of the same size n,"<<endl;
-      cout<< "                                              the shorter ones are truncated), as fit_dmm(fit.method = \"sum\") in"<<endl;
-      cout<< "                                              drimmR (DRIMM 2.8.4; 2.8.3 normalized each sequence by its own size"<<endl;
-      cout<< "                                              m for the estimation). With -n <model_size>, n_h = n for all the"<<endl;
-      cout<< "                                              sequences. With -n <model_size_file>, n_h is the size given for the"<<endl;
-      cout<< "                                              sequence h (with n_h = m for each sequence: relative positions t/m, as"<<endl;
-      cout<< "                                              fit_dmm(fit.method = \"sum\", positions = \"relative\") in drimmR)."<<endl;
+      cout<< "                                              the shorter ones are truncated; DRIMM 2.8.4, 2.8.3 normalized each"<<endl;
+      cout<< "                                              sequence by its own size m for the estimation). With -n <model_size>,"<<endl;
+      cout<< "                                              n_h = n for all the sequences. With -n <model_size_file>, n_h is the size"<<endl;
+      cout<< "                                              given for the sequence h (with n_h = m for each sequence: relative"<<endl;
+      cout<< "                                              positions t/m)."<<endl;
       cout<< "                                              -L, -AIC and -BIC use the same size n_h for each sequence. -l, -aic and"<<endl;
       cout<< "                                              -bic use the model size n; they can not be used with"<<endl;
       cout<< "                                              -n <model_size_file>."<<endl;
@@ -1955,7 +1953,7 @@ int main(int argc, char *argv[])
 	  
 	  //========================================
 	  
-	  //DRIMM 2.8.4: size n_h of the chain of each sequence for L, AIC and BIC, as in drimmR:
+	  //DRIMM 2.8.4: size n_h of the chain of each sequence for L, AIC and BIC:
 	  //the transitions of a sequence of size n_h are at the positions t/n_h, as for the
 	  //estimation. Without -n: relative positions, n_h = (length of the sequence) - 1.
 	  //With -n <model_size>: n_h = model size n for all the sequences (absolute positions).
@@ -2252,8 +2250,7 @@ int main(int argc, char *argv[])
 	  int i,k;
 	  int nbs=seqset.tell_nb_sequence();
 	  int nbs2;
-	  //DRIMM 2.8.4: size n_h of the chain of each sequence, as fit_dmm(fit.method = "sum") in
-	  //drimmR. A sequence X_0 .. X_m is (the beginning of) a sample path of a chain of size
+	  //DRIMM 2.8.4: size n_h of the chain of each sequence. A sequence X_0 .. X_m is (the beginning of) a sample path of a chain of size
 	  //n_h >= m, its transitions are at the positions t/n_h. Without -n: n_h = n = (length of
 	  //the longest sequence) - 1 for all the sequences (absolute positions: the sequences are
 	  //beginnings of chains of the same size n); 2.8.3 and before used n_h = m (each sequence

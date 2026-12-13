@@ -1,16 +1,15 @@
 #!/bin/sh
-# Several sequences of different lengths with -sm and -ss (DRIMM 2.8.4), as fit_dmm() of
-# drimmR. A sequence X_0 .. X_m is (the beginning of) a sample path of a chain of size
-# n_h >= m: its transitions are at the positions t/n_h, for the estimation and for -L,
-# -AIC and -BIC.
-#   -sm: by default n_h = m (relative positions), as fit.method = "mean";
+# Several sequences of different lengths with -sm and -ss (DRIMM 2.8.4). A sequence
+# X_0 .. X_m is (the beginning of) a sample path of a chain of size n_h >= m: its
+# transitions are at the positions t/n_h, for the estimation and for -L, -AIC and -BIC.
+#   -sm: by default n_h = m (relative positions);
 #   -ss: by default n_h = n = max m (absolute positions, the shorter sequences are
-#        truncated chains of size n), as fit.method = "sum";
-#   -n <model_size_file>: n_h given for each sequence, as model.size = c(n_1, n_2).
+#        truncated chains of size n);
+#   -n <model_size_file>: n_h given for each sequence.
 # DRIMM 2.8.3 computed L, AIC and BIC at the positions t/n of the model with -sm, and
 # estimated -ss with n_h = m (but L at t/n); -n <model_size_file> was refused with -ss.
-# Reference values: drimmR 1.2.0.9002, fit_dmm(degree = 2), logLik(), AIC() and BIC() of
-# each sequence. -Poly corrects the negative probabilities as drimmR (on the support).
+# Reference values: computed independently (same estimators, degree 2), log-likelihood, AIC
+# and BIC of each sequence; -Poly corrects the negative probabilities on the support.
 # Sequences: letters 1-3000 and 3001-4500 of the phage lambda genome.
 . "$(dirname "$0")/common.sh"
 
@@ -25,7 +24,7 @@ drimm() { "$DRIMM_BIN/DRIMM" -Poly -deg 2 -a "$alpha" "$@"; }
 # val NAME LABEL FILE: number following "NAME : LABEL =" in FILE
 val() { sed -n "s/^$1 : $2 *= *\([-0-9.eE+]*\).*/\1/p" "$3" | head -1; }
 ref() {  # ref TEXT LABEL NAME EXPECTED FILE
-  check_close "$1: $2 of the sequence $3 (drimmR)" "$(val "$3" "$2" "$5")" "$4" 1e-6 relative
+  check_close "$1: $2 of the sequence $3 (reference)" "$(val "$3" "$2" "$5")" "$4" 1e-6 relative
 }
 
 for k in 1 2; do
@@ -54,7 +53,7 @@ for k in 1 2; do
     grep -q "No l : model sizes given by a file" sg$k.log
 done
 
-# Values of drimmR
+# Reference values
 ref "-sm k=1"           L   first  -4087.52101376 md1.log
 ref "-sm k=1"           L   second -2030.19125554 md1.log
 ref "-sm k=1"           AIC second  4132.38251108 md1.log

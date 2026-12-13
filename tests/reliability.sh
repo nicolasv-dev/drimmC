@@ -1,9 +1,9 @@
 #!/bin/sh
 # Reliability and availability of the linear model of order 1 fitted to the
 # phage lambda genome, with the working states {a, c} (s1 = 2). The values agree
-# with the R package drimmR (functions reliability() and availability(), with the
-# same initial laws: uniform on the working states for the reliability, uniform on
-# all the states for the availability) up to the printed digits.
+# with an independent implementation (same initial laws: uniform on the working
+# states for the reliability, uniform on all the states for the availability) up to
+# the printed digits.
 . "$(dirname "$0")/common.sh"
 
 "$DRIMM_BIN/DRIMM" -Poly -deg 1 -order 1 -a "$DRIMM_DATA/dna.alpha" -s "$DRIMM_DATA/lambda.fa" \

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Estimation of drifting Markov models on the phage lambda genome (48502 bp).
 # The log-likelihood, AIC and BIC of the polynomial model of order 1 and degree 1
-# agree with the R package drimmR (same estimator, computed independently); the
+# agree with an independent implementation of the same estimator; the
 # other values are reference values of DRIMM 2.7 (regression tests).
 . "$(dirname "$0")/common.sh"
 

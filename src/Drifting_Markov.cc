@@ -146,8 +146,8 @@ Drifting_Markov::~Drifting_Markov(){}
 //Log_likelihood
 double Drifting_Markov::log_likelihood(const Sequence & seq, long neval)
 {
-  //DRIMM 2.8.4: the initial law (stationary law of Pi_{(k-1)/n}) is that of the model (as in
-  //drimmR), the transitions are at the positions t/neval
+  //DRIMM 2.8.4: the initial law (stationary law of Pi_{(k-1)/n}) is that of the model, the
+  //transitions are at the positions t/neval
   _eval_size = 0;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
