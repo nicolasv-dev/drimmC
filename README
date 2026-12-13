@@ -1,4 +1,4 @@
-DRIMM v2.8.3 (Drifting Markov Models) is a software dedicated to the estimation 
+DRIMM v2.8.4 (Drifting Markov Models) is a software dedicated to the estimation 
 of Drifting Markov Models (see [1] and [2]).
 
 [1] Vergne, N. Drifting Markov Models with Polynomial Drift and Applications to DNA Sequences.
@@ -101,21 +101,50 @@ Use 2: DMM is given in a model file
                                               <num> is an integer designing the number of the sequence.
                                               These configuration files could be use as <model_file>.
  -a <alphabet_file>                           A file describing the alphabet to use.
- -s <sequence_file>                           A file containing file of sequences.
-                                              DMM is estimated on each sequence (Use 1).
- -sm <sequence_mean_file>                     A file containing file of sequences.
-                                              DMM is estimated as a mean of DDM on each sequence (Use 1).
-                                              At least one of -s or -sm or -ss must be used
- -ss <sequence_sum_file>                      A file containing file of sequences.
-                                              DMM is estimated over all the sequences (Use 1).
-                                              At least one of -s or -sm or -ss must be used
- -n <model_size>0> OR <model_size_file>       A model size OR a file containing a model size for each sequence
-                                              Must be used with -s, -sm or -ss.
-                                              With s, model_size_file contain one model size by sequence
-                                              With sm, model_size_file contain nbs model sizes,
-                                              with nbs the number of sequences of <sequence_mean_file>
-                                              With ss, model_size_file can not be used
-                                              With -SpM, -SpH or -Spl, this option -n can not be used
+ -s <sequence_file>                           A file containing sequences.
+                                              A DMM is estimated on each sequence (Use 1).
+ -sm <sequence_mean_file>                     A file containing sequences (Use 1).
+                                              The DMM is the mean of the DMMs estimated on each sequence.
+                                              A sequence X_0 .. X_m of m+1 letters is (the beginning of) a sample
+                                              path of a chain of size n_h >= m; its transitions are at the positions
+                                              t/n_h, t = k .. m. The model size is n = max n_h. By default n_h = m
+                                              (relative positions: each sequence is a complete chain, of its own
+                                              size), as fit_dmm(fit.method = "mean") in drimmR. With -n <model_size>,
+                                              n_h = n for all the sequences (absolute positions t/n: beginnings of
+                                              chains of the same size n). With -n <model_size_file>, n_h is the size
+                                              given for the sequence h.
+                                              -L, -AIC and -BIC use the same size n_h for each sequence: positions t/n_h
+                                              (DRIMM 2.8.4; 2.8.3 used t/n), and the initial law of the model (the
+                                              stationary law of Pi_{(k-1)/n}) for X_0 .. X_{k-1}. -l, -aic and -bic
+                                              use n_h = m without -n and n_h = n with -n <model_size>; they can not be
+                                              used with -n <model_size_file>.
+                                              At least one of -s or -sm or -ss must be used.
+ -ss <sequence_sum_file>                      A file containing sequences (Use 1).
+                                              One DMM is estimated on all the sequences at once (sums over the
+                                              sequences). A sequence X_0 .. X_m is (the beginning of) a sample path of
+                                              a chain of size n_h >= m; its transitions are at the positions t/n_h,
+                                              t = k .. m. The model size is n = max n_h. By default n_h = n for all the
+                                              sequences, with n = (length of the longest sequence) - 1 (absolute
+                                              positions t/n: the sequences are beginnings of chains of the same size n,
+                                              the shorter ones are truncated), as fit_dmm(fit.method = "sum") in
+                                              drimmR (DRIMM 2.8.4; 2.8.3 normalized each sequence by its own size
+                                              m for the estimation). With -n <model_size>, n_h = n for all the
+                                              sequences. With -n <model_size_file>, n_h is the size given for the
+                                              sequence h (with n_h = m for each sequence: relative positions t/m, as
+                                              fit_dmm(fit.method = "sum", positions = "relative") in drimmR).
+                                              -L, -AIC and -BIC use the same size n_h for each sequence. -l, -aic and
+                                              -bic use the model size n; they can not be used with
+                                              -n <model_size_file>.
+                                              At least one of -s or -sm or -ss must be used.
+ -n <model_size>0> OR <model_size_file>       A model size OR a file containing a model size for each sequence.
+                                              The model size is n for a sequence X_0 .. X_n of n+1 letters
+                                              (default: length of the sequence - 1 with -s and -sm, length of the
+                                              longest sequence - 1 with -ss). Must be used with -s, -sm or -ss.
+                                              With -s, <model_size_file> contains one model size by sequence.
+                                              With -sm or -ss, <model_size_file> contains nbs model sizes, with nbs
+                                              the number of sequences of the file (see -sm and -ss); a model size must
+                                              be at least the length of its sequence - 1.
+                                              With -SpM, -SpH or -Spl, this option -n can not be used.
  -order <order>=0>                            Order of the DMM (Use 1).
                                               Order must be > 0 with -SpM or -SpH.
  -deg <degree>=0>                             Degree of the DMM (Use 1).
@@ -129,9 +158,9 @@ Use 2: DMM is given in a model file
                                               (the one-sided allers et retours of DRIMM <= 2.5 diverge).
  -cf <model_file>                             DMM is given by the <model_file> (Use 2).
                                               Must be used with -Poly, -PolyM, -Softmax, -Spl, -SpM, or -SpH.
- -L                                           Compute the log-likelihood on the estimated sequences (Use 1).
- -AIC                                         Compute the AIC on the estimated sequences (Use 1).
- -BIC                                         Compute the BIC on the estimated sequences (Use 1).
+ -L                                           Compute the log-likelihood on the estimated sequences (Use 1); see -sm, -ss.
+ -AIC                                         Compute the AIC on the estimated sequences (Use 1); see -sm, -ss.
+ -BIC                                         Compute the BIC on the estimated sequences (Use 1); see -sm, -ss.
  -l <sequence_file_l>                         Compute the log-likelihood on <sequence_file_l>.
  -aic <sequence_file_aic>                     Compute the aic on <sequence_file_aic>.
  -bic <sequence_file_bic>                     Compute the bic on <sequence_file_bic>.

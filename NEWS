@@ -1,9 +1,39 @@
 DRIMM (DRIfting Markov Models) -- history of the versions
 =========================================================
 
-Published versions: 1.1 (first published version, 2007), 2.1, 2.3, 2.7, 2.8, 2.8.1, 2.8.2, 2.8.3. DRIMM 2.5
+Published versions: 1.1 (first published version, 2007), 2.1, 2.3, 2.7, 2.8, 2.8.1, 2.8.2, 2.8.3, 2.8.4. DRIMM 2.5
 (December 2025) was an internal version, never released. All the versions since 1.1 are in the
-git repository (tags v1.1, v2.1, v2.3.0, v2.3, v2.5, v2.7, v2.8, v2.8.1, v2.8.2, v2.8.3).
+git repository (tags v1.1, v2.1, v2.3.0, v2.3, v2.5, v2.7, v2.8, v2.8.1, v2.8.2, v2.8.3, v2.8.4).
+
+
+-------------------------------------------------------------------------------------------
+DRIMM 2.8.4 (2026-12-13)
+-------------------------------------------------------------------------------------------
+Several sequences of different lengths (-sm and -ss), as fit_dmm() in the R package drimmR.
+  A sequence X_0 .. X_m is (the beginning of) a sample path of a chain of size n_h >= m:
+  its transitions are at the positions t/n_h, for the estimation and for -L, -AIC and -BIC.
+  The model size is n = max n_h.
+-ss (one model estimated on all the sequences): by default n_h = n = (length of the longest
+  sequence) - 1 for all the sequences (absolute positions: the shorter sequences are
+  truncated chains of size n), as fit.method = "sum" in drimmR. Since DRIMM 2.1, the size n
+  was passed to the estimation but replaced by the size m of each sequence (relative
+  positions t/m), while the log-likelihood used t/n. The models of -ss change for sequences
+  of different lengths; they are unchanged for sequences of equal lengths and with -n.
+  -n <model_size_file> can now be used with -ss (one size n_h per sequence; with n_h = m,
+  relative positions, as positions = "relative" in drimmR).
+-sm (mean of the models of the sequences): by default n_h = m (relative positions, unchanged),
+  as fit.method = "mean" in drimmR. -L, -AIC and -BIC now use the size n_h of each sequence:
+  2.8.3 computed the log-likelihood of every sequence at the positions t/n of the model, which
+  is not the model of the shorter sequences. The models are unchanged.
+-L, -AIC, -BIC: the first k letters follow the initial law of the model (stationary law of
+  Pi_{(k-1)/n}). -l, -aic and -bic use n_h = m with -sm without -n, the model size n
+  otherwise; they can not be used with -n <model_size_file>.
+-n: with -sm and -ss, a model size smaller than the length of its sequence - 1 is an error
+  (the model was extrapolated beyond the position 1). Reading a <model_size_file> no longer
+  prints the number of lines read.
+Help (DRIMM -h and README): -s, -sm, -ss and -n describe the positions of the transitions.
+TESTS: tests/samplepaths.sh compares the models and L, AIC and BIC of -sm and -ss (-Poly,
+  orders 1 and 2, default sizes, given sizes and relative positions) with drimmR.
 
 
 -------------------------------------------------------------------------------------------

@@ -76,8 +76,11 @@ src/PVALUEdmm -w gaattc -c 5 -a src/dna.alpha -cf lambda.config_0.out
 Each estimation writes a configuration file (`<basename>.config_<num>.out`) that can be
 reloaded with `DRIMM -cf` and is read by `PVALUEdmm`, `PROBAword` and `PROBAlength`.
 Several sequences can be used with `-sm` (mean of the models of the sequences) or `-ss`
-(one model for all the sequences). All the options are described in [`README`](README) and
-by `DRIMM -h`.
+(one model for all the sequences), as `fit_dmm(fit.method = "mean")` and
+`fit_dmm(fit.method = "sum")` in drimmR. A sequence X_0 .. X_m is a sample path of a chain of
+size n_h, with transitions at the positions t/n_h: by default n_h = m with `-sm` and n_h = the
+longest length - 1 with `-ss`; `-n` gives one size or one size per sequence. All the options
+are described in [`README`](README) and by `DRIMM -h`.
 
 ## Documentation
 
@@ -89,9 +92,9 @@ by `DRIMM -h`.
 
 ## Versions
 
-Published versions: 1.1 (2007), 2.1, 2.3, 2.7, 2.8, 2.8.1, 2.8.2 and 2.8.3 (current version). All the versions are
+Published versions: 1.1 (2007), 2.1, 2.3, 2.7, 2.8, 2.8.1, 2.8.2, 2.8.3 and 2.8.4 (current version). All the versions are
 in the history of this repository, with a tag each: `v1.1`, `v2.1`, `v2.3.0`, `v2.3`,
-`v2.5`, `v2.7`, `v2.8`, `v2.8.1`, `v2.8.2`, `v2.8.3` (2.5 is an internal version, never released). See [`NEWS`](NEWS).
+`v2.5`, `v2.7`, `v2.8`, `v2.8.1`, `v2.8.2`, `v2.8.3`, `v2.8.4` (2.5 is an internal version, never released). See [`NEWS`](NEWS).
 
 ## References
 

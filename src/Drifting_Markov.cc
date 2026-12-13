@@ -60,7 +60,7 @@ Drifting_Markov::Drifting_Markov(const Sequence & seq, long n)
   _alphabet_size = seq.tell_alphabet_size(); 
   _tPi=_alphabet_size * int(pow(double(_alphabet_size),_order));
   _model_size_given = true; 
-  
+  _eval_size = 0;
 
   if (n==0)
     {
@@ -85,6 +85,7 @@ Drifting_Markov::Drifting_Markov(const SequenceSet & seqset, long * n)
   _alphabet_size = seqset(0).tell_alphabet_size(); 
   _tPi=_alphabet_size * int(pow(double(_alphabet_size),_order));
   _model_size_given = true; 
+  _eval_size = 0;
 
   int i;
   int nbs=seqset.tell_nb_sequence();
@@ -118,6 +119,7 @@ Drifting_Markov::Drifting_Markov(const SequenceSet & seqset, long * n)
 
 Drifting_Markov::Drifting_Markov()
 {
+  _eval_size = 0;
 }
 
 //###################################################################################
@@ -128,6 +130,8 @@ Drifting_Markov::Drifting_Markov(Drifting_Markov & C)
   _tPi = C._tPi;
   _order = C._order;
   _n=C._n;
+  _model_size_given = C._model_size_given;
+  _eval_size = 0;
 }
 ////////////////
 // DESTRUCTOR //
@@ -140,8 +144,11 @@ Drifting_Markov::~Drifting_Markov(){}
 //###########################################################################################
 
 //Log_likelihood
-double Drifting_Markov::log_likelihood(const Sequence & seq)
+double Drifting_Markov::log_likelihood(const Sequence & seq, long neval)
 {
+  //DRIMM 2.8.4: the initial law (stationary law of Pi_{(k-1)/n}) is that of the model (as in
+  //drimmR), the transitions are at the positions t/neval
+  _eval_size = 0;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
   int i,j;
@@ -152,6 +159,7 @@ double Drifting_Markov::log_likelihood(const Sequence & seq)
   int code;
   if(_order==0)
     {
+      if ((neval>0)&&(neval!=_n)) {_eval_size=neval;}
       for(t=_order;t<size;t++)
 	{
 	  code=seq.tell_code(t);
@@ -213,6 +221,7 @@ double Drifting_Markov::log_likelihood(const Sequence & seq)
 	}
 
       //Rest of the sequence
+      if ((neval>0)&&(neval!=_n)) {_eval_size=neval;}
       for(t=_order;t<size;t++)
 	{
 	  code=seq.tell_code(t);
@@ -230,16 +239,17 @@ double Drifting_Markov::log_likelihood(const Sequence & seq)
 	    }
 	}
     }
+  _eval_size = 0;
   return L;
 }
 
 //###########################################################################################
 
 //AIC
-double Drifting_Markov::AIC(const Sequence & seq)
+double Drifting_Markov::AIC(const Sequence & seq, long neval)
 {
   double AIC;
-  double L=log_likelihood(seq);
+  double L=log_likelihood(seq,neval);
   AIC=-2*L+2*nb_param();
 
   return AIC;
@@ -248,10 +258,10 @@ double Drifting_Markov::AIC(const Sequence & seq)
 //###########################################################################################
 
 //BIC
-double Drifting_Markov::BIC(const Sequence & seq)
+double Drifting_Markov::BIC(const Sequence & seq, long neval)
 {
   double BIC;
-  double L=log_likelihood(seq);
+  double L=log_likelihood(seq,neval);
   long size = seq.tell_length() ;
   BIC=-2*L+nb_param()*log(double(size));
 

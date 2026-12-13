@@ -1685,7 +1685,7 @@ double Splines_H::Pi(int t, int i, int j)
   double k;
   // DRIMM 2.7: segment of t given by the knots _tab used for the estimation
   int nseg=0;
-  while(nseg<_N-1 && (long)(t)>_tab[nseg+1])
+  while(nseg<_N-1 && model_position(t)>double(_tab[nseg+1]))
     {
       nseg++;
     }
@@ -1695,7 +1695,7 @@ double Splines_H::Pi(int t, int i, int j)
   //  }
   //else
   //  {
-  k=double(t)/double(_n);
+  k=fraction(t); // DRIMM 2.8.4: t/n_h for the log-likelihood (-sm), t/n otherwise
   //  }
   if ((i<0)||(j<0)||(i>=nbl)||(j>=nbc))
     {

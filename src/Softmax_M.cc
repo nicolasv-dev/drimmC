@@ -799,7 +799,7 @@ double Softmax_M::Pi(int t, int i, int j)
   int d1,l;
   int nbc=_alphabet_size;
   int nbl= int(pow(double(_alphabet_size),_order));
-  double k=double(t)/double(_n);
+  double k=fraction(t); // DRIMM 2.8.4: t/n_h for the log-likelihood (-sm), t/n otherwise
   if ((i<0)||(j<0)||(i>=nbl)||(j>=nbc))
     {
       cout<<"Error: code or (i,j) not correct"<<endl;

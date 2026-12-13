@@ -93,6 +93,17 @@ class Drifting_Markov
   short _order;                    //Order of the Markov model
   long _n;                         //Size of the model
   bool _model_size_given ;         //Model size is given
+  long _eval_size;                 //DRIMM 2.8.4: size n_h of the chain of the sequence whose
+                                   //log-likelihood is computed (0: model size _n)
+
+  //DRIMM 2.8.4: position t of the transition matrices Pi_{t/n} at which they are evaluated:
+  //fraction t/n, n = _eval_size if it is given (log-likelihood of a sequence of size n_h
+  //fitted with -sm, relative positions), the model size _n otherwise; model_position(t) is
+  //the same position on the scale 0 .. _n of the model (for the knots of the splines).
+  double fraction(int t) const
+  { return double(t)/double(_eval_size>0 ? _eval_size : _n); }
+  double model_position(int t) const
+  { return _eval_size>0 ? double(t)*double(_n)/double(_eval_size) : double(t); }
  
 //===========================================================================================
   
@@ -138,13 +149,15 @@ class Drifting_Markov
   //----------//
 
   //log-likelihood = L
-  double log_likelihood(const Sequence & seq);
+  //DRIMM 2.8.4: size = size n_h of the chain X_0 .. X_{n_h} of which seq is (the beginning of) a
+  //sample path: the transitions are at the positions t/n_h (0: the model size n, positions t/n)
+  double log_likelihood(const Sequence & seq, long size = 0);
   
   //AIC = -2*L + 2*k
-  double AIC(const Sequence & seq);
+  double AIC(const Sequence & seq, long size = 0);
   
   //BIC = -2*L + k*log(n)
-  double BIC(const Sequence & seq);
+  double BIC(const Sequence & seq, long size = 0);
 
   //Stationary law of letter at position t
   double proba_stat(long t, int letter);

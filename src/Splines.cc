@@ -1796,7 +1796,7 @@ double Splines::Pi(int t, int i, int j)
   double tal0,tal1,al;
   // DRIMM 2.7: segment of t given by the knots _tab used for the estimation
   int nseg=0;
-  while(nseg<_N-1 && (long)(t)>_tab[nseg+1])
+  while(nseg<_N-1 && model_position(t)>double(_tab[nseg+1]))
     {
       nseg++;
     }
@@ -1805,7 +1805,7 @@ double Splines::Pi(int t, int i, int j)
       cout<<"Error: code or (i,j) not correct"<<endl;
       return 0;
     }
-  if ((long)(t)>_n)
+  if (fraction(t)>1)
     {
       cout<<"Error: t not correct"<<endl;
       return 0;
@@ -1813,7 +1813,7 @@ double Splines::Pi(int t, int i, int j)
   
   double * vect = new double [nbc];
   double sum;
-  double td = double(t);
+  double td = model_position(t); // DRIMM 2.8.4 (t/n_h for the log-likelihood, -sm)
   
   if (nseg==_N-1)
     {

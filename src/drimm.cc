@@ -31,6 +31,23 @@
 // Commentary in the shell
 int VERBOSE = 1;
 
+//DRIMM 2.8.4: with -sm and -ss, a sequence X_0 .. X_m is (the beginning of) a sample path of
+//a chain of size n_h: the size n_h given by -n must be at least m (as in drimmR)
+static void check_model_sizes(const SequenceSet & seqset, const long * n, const char * option)
+{
+  for(int k=0;k<seqset.tell_nb_sequence();k++)
+    {
+      long m=seqset(k).tell_length()-1;
+      if (n[k]<m)
+	{
+	  cerr<<" "<<option<<": the model size of the sequence "<<seqset.tell_seq_name(k)
+	      <<" is "<<n[k]<<", smaller than its length - 1 = "<<m<<"."<<endl;
+	  cerr<<" -n: a sequence X_0 .. X_m is (the beginning of) a chain of size n >= m."<<endl;
+	  exit(1);
+	}
+    }
+}
+
 //===========================================================================================
 //===========================================================================================
 
@@ -896,23 +913,50 @@ int main(int argc, char *argv[])
       cout<< "                                              <num> is an integer designing the number of the sequence."<<endl;
       cout<< "                                              These configuration files could be use as <model_file>." <<endl;
       cout<< " -a <alphabet_file>                           A file describing the alphabet to use." <<endl;
-      cout<< " -s <sequence_file>                           A file containing file of sequences."<<endl;
-      cout<< "                                              DMM is estimated on each sequence (Use 1)."<<endl;
-      cout<< " -sm <sequence_mean_file>                     A file containing file of sequences."<<endl;
-      cout<< "                                              DMM is estimated as a mean of DDM on each sequence (Use 1)."<<endl;
-      cout<< "                                              At least one of -s or -sm or -ss must be used"<<endl;
-      cout<< " -ss <sequence_sum_file>                      A file containing file of sequences."<<endl;
-      cout<< "                                              DMM is estimated over all the sequences (Use 1)."<<endl;
-      cout<< "                                              At least one of -s or -sm or -ss must be used"<<endl;
-      cout<< " -n <model_size>0> OR <model_size_file>       A model size OR a file containing a model size for each sequence"<<endl;
+      cout<< " -s <sequence_file>                           A file containing sequences."<<endl;
+      cout<< "                                              A DMM is estimated on each sequence (Use 1)."<<endl;
+      cout<< " -sm <sequence_mean_file>                     A file containing sequences (Use 1)."<<endl;
+      cout<< "                                              The DMM is the mean of the DMMs estimated on each sequence."<<endl;
+      cout<< "                                              A sequence X_0 .. X_m of m+1 letters is (the beginning of) a sample"<<endl;
+      cout<< "                                              path of a chain of size n_h >= m; its transitions are at the positions"<<endl;
+      cout<< "                                              t/n_h, t = k .. m. The model size is n = max n_h. By default n_h = m"<<endl;
+      cout<< "                                              (relative positions: each sequence is a complete chain, of its own"<<endl;
+      cout<< "                                              size), as fit_dmm(fit.method = \"mean\") in drimmR. With -n <model_size>,"<<endl;
+      cout<< "                                              n_h = n for all the sequences (absolute positions t/n: beginnings of"<<endl;
+      cout<< "                                              chains of the same size n). With -n <model_size_file>, n_h is the size"<<endl;
+      cout<< "                                              given for the sequence h."<<endl;
+      cout<< "                                              -L, -AIC and -BIC use the same size n_h for each sequence: positions t/n_h"<<endl;
+      cout<< "                                              (DRIMM 2.8.4; 2.8.3 used t/n), and the initial law of the model (the"<<endl;
+      cout<< "                                              stationary law of Pi_{(k-1)/n}) for X_0 .. X_{k-1}. -l, -aic and -bic"<<endl;
+      cout<< "                                              use n_h = m without -n and n_h = n with -n <model_size>; they can not be"<<endl;
+      cout<< "                                              used with -n <model_size_file>."<<endl;
+      cout<< "                                              At least one of -s or -sm or -ss must be used."<<endl;
+      cout<< " -ss <sequence_sum_file>                      A file containing sequences (Use 1)."<<endl;
+      cout<< "                                              One DMM is estimated on all the sequences at once (sums over the"<<endl;
+      cout<< "                                              sequences). A sequence X_0 .. X_m is (the beginning of) a sample path of"<<endl;
+      cout<< "                                              a chain of size n_h >= m; its transitions are at the positions t/n_h,"<<endl;
+      cout<< "                                              t = k .. m. The model size is n = max n_h. By default n_h = n for all the"<<endl;
+      cout<< "                                              sequences, with n = (length of the longest sequence) - 1 (absolute"<<endl;
+      cout<< "                                              positions t/n: the sequences are beginnings of chains of the same size n,"<<endl;
+      cout<< "                                              the shorter ones are truncated), as fit_dmm(fit.method = \"sum\") in"<<endl;
+      cout<< "                                              drimmR (DRIMM 2.8.4; 2.8.3 normalized each sequence by its own size"<<endl;
+      cout<< "                                              m for the estimation). With -n <model_size>, n_h = n for all the"<<endl;
+      cout<< "                                              sequences. With -n <model_size_file>, n_h is the size given for the"<<endl;
+      cout<< "                                              sequence h (with n_h = m for each sequence: relative positions t/m, as"<<endl;
+      cout<< "                                              fit_dmm(fit.method = \"sum\", positions = \"relative\") in drimmR)."<<endl;
+      cout<< "                                              -L, -AIC and -BIC use the same size n_h for each sequence. -l, -aic and"<<endl;
+      cout<< "                                              -bic use the model size n; they can not be used with"<<endl;
+      cout<< "                                              -n <model_size_file>."<<endl;
+      cout<< "                                              At least one of -s or -sm or -ss must be used."<<endl;
+      cout<< " -n <model_size>0> OR <model_size_file>       A model size OR a file containing a model size for each sequence."<<endl;
       cout<< "                                              The model size is n for a sequence X_0 .. X_n of n+1 letters"<<endl;
-      cout<< "                                              (default: sequence size - 1)."<<endl;
-      cout<< "                                              Must be used with -s, -sm or -ss."<<endl;
-      cout<< "                                              With s, model_size_file contain one model size by sequence"<<endl;
-      cout<< "                                              With sm, model_size_file contain nbs model sizes, "<<endl;
-      cout<< "                                              with nbs the number of sequences of <sequence_mean_file>"<<endl;
-      cout<< "                                              With ss, model_size_file can not be used "<<endl;
-      cout<< "                                              With -SpM, -SpH or -Spl, this option -n can not be used "<<endl;
+      cout<< "                                              (default: length of the sequence - 1 with -s and -sm, length of the"<<endl;
+      cout<< "                                              longest sequence - 1 with -ss). Must be used with -s, -sm or -ss."<<endl;
+      cout<< "                                              With -s, <model_size_file> contains one model size by sequence."<<endl;
+      cout<< "                                              With -sm or -ss, <model_size_file> contains nbs model sizes, with nbs"<<endl;
+      cout<< "                                              the number of sequences of the file (see -sm and -ss); a model size must"<<endl;
+      cout<< "                                              be at least the length of its sequence - 1."<<endl;
+      cout<< "                                              With -SpM, -SpH or -Spl, this option -n can not be used."<<endl;
       cout<< " -order <order>=0>                            Order of the DMM (Use 1)."<<endl;
       cout<< "                                              Order must be > 0 with -SpM or -SpH."<<endl;
       cout<< " -deg <degree>=0>                             Degree of the DMM (Use 1)."<<endl;
@@ -926,9 +970,9 @@ int main(int argc, char *argv[])
       cout<< "                                              (the one-sided allers et retours of DRIMM <= 2.5 diverge)."<<endl;
       cout<< " -cf <model_file>                             DMM is given by the <model_file> (Use 2)."<<endl;
       cout<< "                                              Must be used with -Poly, -PolyM, -Softmax, -Spl, -SpM, or -SpH."<<endl;
-      cout<< " -L                                           Compute the log-likelihood on the estimated sequences (Use 1)."<<endl;
-      cout<< " -AIC                                         Compute the AIC on the estimated sequences (Use 1)."<<endl;
-      cout<< " -BIC                                         Compute the BIC on the estimated sequences (Use 1)."<<endl;
+      cout<< " -L                                           Compute the log-likelihood on the estimated sequences (Use 1); see -sm, -ss."<<endl;
+      cout<< " -AIC                                         Compute the AIC on the estimated sequences (Use 1); see -sm, -ss."<<endl;
+      cout<< " -BIC                                         Compute the BIC on the estimated sequences (Use 1); see -sm, -ss."<<endl;
       cout<< " -l <sequence_file_l>                         Compute the log-likelihood on <sequence_file_l>."<<endl;
       cout<< " -aic <sequence_file_aic>                     Compute the aic on <sequence_file_aic>."<<endl;
       cout<< " -bic <sequence_file_bic>                     Compute the bic on <sequence_file_bic>."<<endl;
@@ -1304,12 +1348,6 @@ int main(int argc, char *argv[])
 	  cerr<<" Argument is missing : -n <model_size_file> ?"<<endl;
 	  error=1;
 	}
-      if((model_size==0)&&(fss==1)&&(ns==1))
-	{
-	  cerr<<" Argument is bad defined : -n <model_size>0> ?"<<endl;
-	  cerr<<" With -ss option,  -n <model_size_file> can not be used."<<endl;
-	  error=1;
-	}
       if((ns==1)&&(model_size<=0)&&(model_size_file==NULL))
 	{
 	  cerr<<" Argument is bad defined : -n <model_size>0> ?"<<endl;
@@ -1372,7 +1410,6 @@ int main(int argc, char *argv[])
 		{
 		  msf>>z;
 		  i++;
-		  cout<<endl<<i<<endl;
 		}
 	      msf.close();
 	      long nalloc=i;
@@ -1827,6 +1864,8 @@ int main(int argc, char *argv[])
 	  //   }
 
 
+	  if (ns==1) {check_model_sizes(seqset, n, "-sm");}
+
 	  //========================================
 	  //Estimation of a DMM on all the sequence
 	  //different methods
@@ -1916,6 +1955,20 @@ int main(int argc, char *argv[])
 	  
 	  //========================================
 	  
+	  //DRIMM 2.8.4: size n_h of the chain of each sequence for L, AIC and BIC, as in drimmR:
+	  //the transitions of a sequence of size n_h are at the positions t/n_h, as for the
+	  //estimation. Without -n: relative positions, n_h = (length of the sequence) - 1.
+	  //With -n <model_size>: n_h = model size n for all the sequences (absolute positions).
+	  //With -n <model_size_file>: n_h = size given for the sequence h of <sequence_mean_file>;
+	  //then -l, -aic and -bic can not be used (the sizes of their sequences are unknown).
+	  long * nh = new long [nbs];
+	  for(k=0;k<nbs;k++)
+	    {
+	      if (ns==1) {nh[k]=n[k];}
+	      else {nh[k]=(seqset(k).tell_length()>2) ? seqset(k).tell_length()-1 : 1;}
+	    }
+	  bool sizes_file=((ns==1)&&(model_size_file!=NULL));
+
 	  if (L==1)  
 	    {	   
 	      for(k=0;k<nbs;k++)
@@ -1923,7 +1976,7 @@ int main(int argc, char *argv[])
 		  if (seqset(k).tell_length() <= DMM->length()+1) 
 		    {		      
 		      cout<<seqset.tell_seq_name(k)<<" : ";
-		      cout<<"L ="<<setprecision(10)<<DMM->log_likelihood(seqset(k))<<endl;
+		      cout<<"L ="<<setprecision(10)<<DMM->log_likelihood(seqset(k),nh[k])<<endl;
 		    }
 		  else
 		    {
@@ -1940,7 +1993,7 @@ int main(int argc, char *argv[])
 		  if (seqset(k).tell_length() <=  DMM->length() +1)
 		    {		      
 		      cout<<seqset.tell_seq_name(k)<<" : ";
-		      cout<<"AIC ="<<setprecision(10)<<DMM->AIC(seqset(k))<<endl;
+		      cout<<"AIC ="<<setprecision(10)<<DMM->AIC(seqset(k),nh[k])<<endl;
 		    }
 		  else
 		    {
@@ -1956,7 +2009,7 @@ int main(int argc, char *argv[])
 		  if (seqset(k).tell_length() <=  DMM->length() +1)
 		    {		      
 		      cout<<seqset.tell_seq_name(k)<<" : ";
-		      cout<<"BIC ="<<setprecision(10)<<DMM->BIC(seqset(k))<<endl;
+		      cout<<"BIC ="<<setprecision(10)<<DMM->BIC(seqset(k),nh[k])<<endl;
 		    }
 		  else
 		    {
@@ -1973,10 +2026,15 @@ int main(int argc, char *argv[])
 	      nbs2=seq_l.tell_nb_sequence();
 	      for(k=0;k<nbs2;k++)
 		{
-		  if (seq_l(k).tell_length() <=  DMM->length() +1)
+		  if (sizes_file)
+		    {
+		      cout<<"No l : model sizes given by a file (-n), use -L"<<endl;
+		    }
+		  else if (seq_l(k).tell_length() <=  DMM->length() +1 || ns==0)
 		    {		      
 		      cout<<seq_l.tell_seq_name(k)<<" : ";
-		      cout<<"l ="<<setprecision(10)<<DMM->log_likelihood(seq_l(k))<<endl;
+		      long nhk = (ns==1) ? DMM->length() : ((seq_l(k).tell_length()>2) ? seq_l(k).tell_length()-1 : 1);
+		      cout<<"l ="<<setprecision(10)<<DMM->log_likelihood(seq_l(k),nhk)<<endl;
 		    }
 		  else
 		    {
@@ -1990,10 +2048,15 @@ int main(int argc, char *argv[])
 	      nbs2=seq_aic.tell_nb_sequence();
 	      for(k=0;k<nbs2;k++)
 		{
-		  if (seq_aic(k).tell_length() <=  DMM->length() +1)
+		  if (sizes_file)
+		    {
+		      cout<<"No aic : model sizes given by a file (-n), use -AIC"<<endl;
+		    }
+		  else if (seq_aic(k).tell_length() <=  DMM->length() +1 || ns==0)
 		    {		      
 		      cout<<seq_aic.tell_seq_name(k)<<" : ";
-		      cout<<"aic ="<<setprecision(10)<<DMM->AIC(seq_aic(k))<<endl;
+		      long nhk = (ns==1) ? DMM->length() : ((seq_aic(k).tell_length()>2) ? seq_aic(k).tell_length()-1 : 1);
+		      cout<<"aic ="<<setprecision(10)<<DMM->AIC(seq_aic(k),nhk)<<endl;
 		    }
 		  else
 		    {
@@ -2007,10 +2070,15 @@ int main(int argc, char *argv[])
 	      nbs2=seq_bic.tell_nb_sequence();
 	      for(k=0;k<nbs2;k++)
 		{
-		  if (seq_bic(k).tell_length() <=  DMM->length() +1)
+		  if (sizes_file)
+		    {
+		      cout<<"No bic : model sizes given by a file (-n), use -BIC"<<endl;
+		    }
+		  else if (seq_bic(k).tell_length() <=  DMM->length() +1 || ns==0)
 		    {		      
 		      cout<<seq_bic.tell_seq_name(k)<<" : ";
-		      cout<<"bic ="<<setprecision(10)<<DMM->BIC(seq_bic(k))<<endl;
+		      long nhk = (ns==1) ? DMM->length() : ((seq_bic(k).tell_length()>2) ? seq_bic(k).tell_length()-1 : 1);
+		      cout<<"bic ="<<setprecision(10)<<DMM->BIC(seq_bic(k),nhk)<<endl;
 		    }
 		  else
 		    {
@@ -2172,6 +2240,7 @@ int main(int argc, char *argv[])
 	    }
 
 	  //DRIMM 2.7: the DMM was not deleted (memory leak)
+	  delete[] nh;
 	  delete DMM;
 	}
       //=====================================
@@ -2183,28 +2252,40 @@ int main(int argc, char *argv[])
 	  int i,k;
 	  int nbs=seqset.tell_nb_sequence();
 	  int nbs2;
-	  if (ns == 1)
+	  //DRIMM 2.8.4: size n_h of the chain of each sequence, as fit_dmm(fit.method = "sum") in
+	  //drimmR. A sequence X_0 .. X_m is (the beginning of) a sample path of a chain of size
+	  //n_h >= m, its transitions are at the positions t/n_h. Without -n: n_h = n = (length of
+	  //the longest sequence) - 1 for all the sequences (absolute positions: the sequences are
+	  //beginnings of chains of the same size n); 2.8.3 and before used n_h = m (each sequence
+	  //normalized by its own size) for the estimation, but t/n for the log-likelihood.
+	  //With -n <model_size>: n_h = n. With -n <model_size_file>: n_h given for each sequence.
+	  if ((ns==1)&&(model_size_file!=NULL))
 	    {
-	      if (model_size_file!=NULL)
+	      if (nms<nbs)
 		{
-		  // ATTENTION : NB TAILLES (model_size_file) == 1
-		  // cout<<"Number of model sizes is not equal to one. "<<endl;
-		  for(i=0;i<nbs;i++)
-		    {
-		      n[i] = model_size ; 
-		    }
-		}
-	      else
-		{
-		  //DRIMM 2.7: n had only one element (heap-buffer-overflow with several sequences)
-		  delete[] n;
-		  n = new long [nbs];
-		  for(i=0;i<nbs;i++)
-		    {
-		      n[i] = model_size ; 
-		    }
+		  cerr<<" "<<model_size_file<<" contains "<<nms<<" model size(s) for "<<nbs<<" sequences."<<endl;
+		  exit(1);
 		}
 	    }
+	  else
+	    {
+	      long nmax=model_size;
+	      if (ns==0)
+		{
+		  nmax=1;
+		  for(i=0;i<nbs;i++)
+		    {
+		      if (seqset(i).tell_length()-1>nmax) {nmax=seqset(i).tell_length()-1;}
+		    }
+		}
+	      delete[] n;
+	      n = new long [nbs];
+	      for(i=0;i<nbs;i++)
+		{
+		  n[i] = nmax ;
+		}
+	    }
+	  check_model_sizes(seqset, n, "-ss");
 
 	  if(VERBOSE)
 	    {
@@ -2235,63 +2316,37 @@ int main(int argc, char *argv[])
 	  //Estimation of a DMM on all the sequence
 	  //different methods
 	  Drifting_Markov * DMM=NULL;
-	  if(ns==1)
+	  if (Poly==1)
 	    {
-	      if (Poly==1)
-		{
-		  DMM = new Polynomial(degree, seqset, n); 	
-		}
-	      if (PolyM==1)
-		{
-		  DMM = new Polynomial_M(degree, seqset, n); 	
-		}
-	      if (Smax==1)
-		{
-		  DMM = new Softmax_M(degree, seqset, n); 	
-		}
-	      if (SpM==1)
-		{
-		  DMM = new Splines_M(degree,seqset,N, n);	
-		}
-	      if (SpH==1)
-		{
-		  DMM = new Splines_H(N,seqset,Nar, n);
-		} 
-	      if (Spl==1)
-		{
-		  DMM = new Splines(N,seqset,Nar, n);
-		}
+	      DMM = new Polynomial(degree, seqset, n);
 	    }
-	  else
+	  if (PolyM==1)
 	    {
-	      if (Poly==1)
-		{
-		  DMM = new Polynomial(degree, seqset); 	
-		}
-	      if (PolyM==1)
-		{
-		  DMM = new Polynomial_M(degree, seqset); 	
-		}
-	      if (Smax==1)
-		{
-		  DMM = new Softmax_M(degree, seqset); 	
-		}
-	      if (SpM==1)
-		{
-		  DMM = new Splines_M(degree, seqset ,N);	
-		}
-	      if (SpH==1)
-		{
-		  DMM = new Splines_H(N, seqset,Nar, NULL);
-		} 
-	      if (Spl==1)
-		{
-		  DMM = new Splines(N, seqset ,Nar, NULL);
-		}
+	      DMM = new Polynomial_M(degree, seqset, n);
+	    }
+	  if (Smax==1)
+	    {
+	      DMM = new Softmax_M(degree, seqset, n);
+	    }
+	  if (SpM==1)
+	    {
+	      DMM = new Splines_M(degree,seqset,N, n);
+	    }
+	  if (SpH==1)
+	    {
+	      DMM = new Splines_H(N,seqset,Nar, n);
+	    }
+	  if (Spl==1)
+	    {
+	      DMM = new Splines(N,seqset,Nar, n);
 	    }
 	  //========================================
 
 	     
+	  //DRIMM 2.8.4: L, AIC and BIC of each sequence with its size n_h (see -ss in the help);
+	  //-l, -aic and -bic use the model size n, and can not be used with -n <model_size_file>.
+	  bool sizes_file=((ns==1)&&(model_size_file!=NULL));
+
 	  if (L==1)  
 	    {	   
 	      for(k=0;k<nbs;k++)
@@ -2299,7 +2354,7 @@ int main(int argc, char *argv[])
 		  if (seqset(k).tell_length() <=  DMM->length()+1)
 		    {		      
 		      cout<<seqset.tell_seq_name(k)<<" : ";
-		      cout<<"L ="<<setprecision(10)<<DMM->log_likelihood(seqset(k))<<endl;
+		      cout<<"L ="<<setprecision(10)<<DMM->log_likelihood(seqset(k),n[k])<<endl;
 		    }
 		  else
 		    {
@@ -2316,7 +2371,7 @@ int main(int argc, char *argv[])
 		  if (seqset(k).tell_length() <=  DMM->length() +1)
 		    {		      
 		      cout<<seqset.tell_seq_name(k)<<" : ";
-		      cout<<"AIC ="<<setprecision(10)<<DMM->AIC(seqset(k))<<endl;
+		      cout<<"AIC ="<<setprecision(10)<<DMM->AIC(seqset(k),n[k])<<endl;
 		    }
 		  else
 		    {
@@ -2332,7 +2387,7 @@ int main(int argc, char *argv[])
 		  if (seqset(k).tell_length() <=  DMM->length() +1)
 		    {		      
 		      cout<<seqset.tell_seq_name(k)<<" : ";
-		      cout<<"BIC ="<<setprecision(10)<<DMM->BIC(seqset(k))<<endl;
+		      cout<<"BIC ="<<setprecision(10)<<DMM->BIC(seqset(k),n[k])<<endl;
 		    }
 		  else
 		    {
@@ -2348,7 +2403,11 @@ int main(int argc, char *argv[])
 	      nbs2=seq_l.tell_nb_sequence();
 	      for(k=0;k<nbs2;k++)
 		{
-		  if (seq_l(k).tell_length() <=  DMM->length() +1)
+		  if (sizes_file)
+		    {
+		      cout<<"No l : model sizes given by a file (-n), use -L"<<endl;
+		    }
+		  else if (seq_l(k).tell_length() <=  DMM->length() +1)
 		    {		      
 		      cout<<seq_l.tell_seq_name(k)<<" : ";
 		      cout<<"l ="<<setprecision(10)<<DMM->log_likelihood(seq_l(k))<<endl;
@@ -2365,7 +2424,11 @@ int main(int argc, char *argv[])
 	      nbs2=seq_aic.tell_nb_sequence();
 	      for(k=0;k<nbs2;k++)
 		{
-		  if (seq_aic(k).tell_length() <=  DMM->length() +1)
+		  if (sizes_file)
+		    {
+		      cout<<"No aic : model sizes given by a file (-n), use -AIC"<<endl;
+		    }
+		  else if (seq_aic(k).tell_length() <=  DMM->length() +1)
 		    {		      
 		      cout<<seq_aic.tell_seq_name(k)<<" : ";
 		      cout<<"aic ="<<setprecision(10)<<DMM->AIC(seq_aic(k))<<endl;
@@ -2382,7 +2445,11 @@ int main(int argc, char *argv[])
 	      nbs2=seq_bic.tell_nb_sequence();
 	      for(k=0;k<nbs2;k++)
 		{
-		  if (seq_bic(k).tell_length() <=  DMM->length() +1)
+		  if (sizes_file)
+		    {
+		      cout<<"No bic : model sizes given by a file (-n), use -BIC"<<endl;
+		    }
+		  else if (seq_bic(k).tell_length() <=  DMM->length() +1)
 		    {		      
 		      cout<<seq_bic.tell_seq_name(k)<<" : ";
 		      cout<<"bic ="<<setprecision(10)<<DMM->BIC(seq_bic(k))<<endl;

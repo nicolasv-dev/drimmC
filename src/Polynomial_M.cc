@@ -645,7 +645,7 @@ double Polynomial_M::Pi(int t, int i, int j)
   //  }
   //else
   //  {
-  k=double(t)/double(_n);
+  k=fraction(t); // DRIMM 2.8.4: t/n_h for the log-likelihood (-sm), t/n otherwise
   //  }
   if ((i<0)||(j<0)||(i>=nbl)||(j>=nbc))
     {
